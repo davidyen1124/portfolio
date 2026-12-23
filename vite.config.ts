@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 
-// Link previews need whole addresses: `npm run deploy:preview` says its own.
+// Link previews need whole addresses.
 process.env.VITE_SITE ??= 'https://davidyen1124.github.io/portfolio/'
-// Relative paths, so the same build runs at /portfolio/ on GitHub Pages and at the root of a preview host.
+// Relative paths, so the same build runs at /portfolio/ on GitHub Pages and at the root in `npm run preview`.
 export default defineConfig({
   base: './',
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 },

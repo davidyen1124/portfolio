@@ -9,7 +9,7 @@ The design, room by room, is in `docs/DESIGN.md`; the brief for the objects is `
 - Facts must match `public/resume.pdf`, except Zoom (2025 to now), which David added directly and wants kept mysterious: Zoom's Meeting SDK and Video SDK for the web, nothing more. Describe the products only the way Zoom's own docs do (developers.zoom.us), and never invent what David built. Jokes are welcome, but only when they are obviously jokes.
 - American spelling, few words, no private names.
 - Every toy shows what the company does or what David did there. No unrelated gags, no damage bill (David took them out), and nothing may cover the duck.
-- Previews go to Cloudflare Pages (`npm run deploy:preview`, https://david-yen-shelf.pages.dev, noindex). Never Vercel.
+- GitHub Pages is the only host. Look at a change in `npm run preview` before pushing it: a push is live a few minutes later.
 
 ## Where things are
 - `src/cv.mjs`: the résumé page. `npm run page` writes it into `index.html`; edit cv.mjs or `Tools/page.mjs`, never index.html.
@@ -45,7 +45,7 @@ The design, room by room, is in `docs/DESIGN.md`; the brief for the objects is `
 - **No shader program may be built while somebody plays.** It stops the picture for up to 15 s on a phone's first visit. `warm()` builds a room's programs in the background and draws everything once, off screen. Whatever is made later than the room (`chaos.init`) has to call it too, and the room's `build()` calls `breathe()` between its parts.
 - Never draw the scene into a render target: it needs its own version of every program. `feed()` draws into a corner of the canvas and copies it (the copy has to be `RGB8`, the canvas has no alpha).
 - `◀` and `▶` turn into emoji on an iPhone. Draw arrows.
-- The page's own address (link previews) comes from `VITE_SITE` in `vite.config.ts`; `npm run deploy:preview` sets its own.
+- The page's own address (link previews) comes from `VITE_SITE` in `vite.config.ts`.
 - Tests are silent (`--mute-audio`). Nothing in the page is there for tests.
 
 ## Before pushing
