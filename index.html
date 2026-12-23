@@ -3,149 +3,169 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>David Yen · Full-stack engineer</title>
-    <meta name="description" content="David Yen, full-stack engineer in Sunnyvale, CA. Eleven-plus years across Zoom, Typeface, Houzz, Yahoo, Dcard and a few too many side projects. Mostly TypeScript." />
-    <meta name="theme-color" content="#F4EFE6" />
+    <title>David Yen, full-stack engineer</title>
+    <meta name="description" content="Eleven-plus years of full-stack engineering on one very long shelf. You are the rubber duck. Nothing is screwed down." />
+    <meta name="theme-color" content="#cfc3ad" />
     <link rel="canonical" href="https://davidyen1124.github.io/portfolio/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="David Yen · Full-stack engineer" />
-    <meta property="og:description" content="Seven companies, too many side projects, one cookie banner. Scroll responsibly." />
+    <meta property="og:title" content="David Yen, full-stack engineer" />
+    <meta property="og:description" content="His whole career is on a shelf. You are the duck. Nothing is screwed down." />
     <meta property="og:url" content="https://davidyen1124.github.io/portfolio/" />
     <meta property="og:image" content="https://davidyen1124.github.io/portfolio/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="David Yen · Full-stack engineer" />
-    <meta name="twitter:description" content="Seven companies, too many side projects, one cookie banner. Scroll responsibly." />
-    <meta name="twitter:image" content="https://davidyen1124.github.io/portfolio/og.jpg" />
-    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="./favicon.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   </head>
-  <body class="is-loading">
-    <div class="loader" id="loader" aria-hidden="true">
-      <p class="loader__mark">DY<i>®</i></p>
-      <p class="loader__line" id="loaderLine">Compiling personality (tsc --strict)…</p>
-      <p class="loader__pct"><b id="loaderPct">0</b>%</p>
-    </div>
+  <body class="loading">
+    <canvas id="stage" aria-hidden="true"></canvas>
 
-    <header class="hud" id="hud">
-      <a class="hud__logo" href="#top" data-goto="#top" aria-label="David Yen, back to top">David Yen<i>®</i></a>
-      <p class="hud__year" aria-hidden="true"><span class="hud__rew" id="hudRew">▶▶</span><b id="hudYear">2026</b></p>
-      <nav class="hud__nav" aria-label="Primary">
-        <a class="hud__link" href="resume.pdf" target="_blank" rel="noopener">Résumé</a>
-        <a class="hud__cta" href="#contact" data-goto="#contact">Say hi</a>
-      </nav>
+    <header id="hud">
+      <button id="home" type="button" title="Back to the start">David Yen</button>
+      <output id="year" aria-label="Year">2026</output>
+      <div id="tools">
+        <button id="paper" type="button" aria-haspopup="dialog" aria-controls="cv">Résumé <b id="count">0/39</b></button>
+        <button id="sound" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path class="waves" d="M15 9c1.6 1.6 1.6 4.4 0 6M17.6 6.6c3 3 3 7.8 0 10.8" /><path class="cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5" /></svg></button>
+      </div>
     </header>
-    <div class="progress" aria-hidden="true"><i></i></div>
-    <div class="grain" aria-hidden="true"></div>
+    <p id="damages" hidden><span>Damages</span> <b>$0</b></p>
+    <a id="visit" href="#" target="_blank" rel="noopener" inert><b></b> <span>Open the real one <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg></span></a>
+    <div id="fact" role="status"></div>
+    <p id="caption" aria-live="polite"></p>
 
-    <main id="main">
-      <!-- ——— Who is this ——— -->
-      <section class="scene hero" id="top" data-theme="hero" data-year="2026">
-        <div class="stage hero__stage">
-          <div class="pattern pattern--dots" aria-hidden="true"></div>
-          <div class="props" data-props="hero"></div>
-          <div class="hero__copy safe">
-            <div class="hero__top">
-              <p class="eyebrow hero__eyebrow"><span>Portfolio</span><span>Sunnyvale, CA</span><span>Est. 2012</span></p>
-              <p class="eyebrow hero__cue">Scroll. It’s a portfolio, it doesn’t bite. <span aria-hidden="true">↓</span></p>
-            </div>
-            <h1 class="hero__name" aria-label="David Yen"><span class="hero__word" aria-hidden="true">David</span> <span class="hero__word" aria-hidden="true">Yen</span></h1>
-            <div class="hero__row">
-              <p class="hero__lede">
-                Full-stack engineer. Eleven-plus years making the web <mark>faster</mark> across SaaS, marketplaces, ad-tech and social.
-                Mostly TypeScript. <em>Occasionally sleeps.</em>
-              </p>
-              <ul class="hero__chips" aria-label="At a glance">
-                <li><b>11+</b><span>years shipping</span></li>
-                <li><b>7</b><span>companies</span></li>
-                <li><b>−65%</b><span>JavaScript</span></li>
-                <li><b>150k+</b><span>app installs</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
+    <div id="start">
+      <button id="go" type="button"><i></i><span>Loading the shelf</span></button>
+      <p id="how"></p>
+    </div>
+    <div id="pads" aria-hidden="true">
+      <button data-pad="left" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button><button data-pad="right" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+      <button data-pad="quack" tabindex="-1">quack</button><button data-pad="jump" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" /></svg></button>
+    </div>
+    <div id="ff" aria-hidden="true"><b>▶▶</b> <span>2012</span></div>
 
+    <section id="bot" role="dialog" aria-label="DavidBot" hidden>
+      <button class="x" type="button" aria-label="Close">×</button>
+      <p id="said" aria-live="polite"></p>
+      <div id="chips"></div>
+      <form><input name="q" autocomplete="off" enterkeyhint="send" maxlength="120" placeholder="Ask the robot" aria-label="Ask the robot" /><button type="submit">Ask</button></form>
+    </section>
 
-      <!-- ——— Seven companies, newest first (rendered from src/content.ts) ——— -->
-      <div id="companies"></div>
-      <!-- ——— Fast-forward: 2012 → now ——— -->
-      <section class="scene rewind" id="rewind" data-theme="rewind" data-year="2012">
-        <div class="stage rewind__stage">
-          <div class="rewind__scan" aria-hidden="true"></div>
-          <div class="rewind__osd" aria-hidden="true"><span class="rewind__rew">▶▶ FF</span><span class="rewind__tc" id="rewindTc">SP 00:00:00</span></div>
-          <div class="rewind__copy safe">
-            <p class="eyebrow">Meanwhile, back in the present</p>
-            <p class="rewind__year" aria-hidden="true"><span id="rewindYear">2012</span></p>
-            <p class="rewind__line">That was the day job, newest to oldest. Fast-forwarding back to now for the things I build after hours.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ——— Side projects ——— -->
-      <section class="scene projects" id="projects" data-theme="projects" data-year="2026">
-        <div class="stage projects__stage">
-          <div class="pattern pattern--grid" aria-hidden="true"></div>
-          <div class="projects__track" id="track">
-            <header class="projects__intro">
-              <p class="eyebrow">After hours · 50+ public repos</p>
-              <h2 class="projects__title"><span>Side</span> <span>projects</span></h2>
-              <p class="projects__lede">Things I built because nobody stopped me. Most of them are useful. Some of them are soup.</p>
-              <p class="projects__hint">Keep scrolling <span aria-hidden="true">→</span></p>
-            </header>
-            <div class="projects__cards" id="cards"></div>
-            <aside class="projects__more" id="more">
-              <p class="eyebrow">…and the rest of the pile</p>
-              <ul class="more__list" id="moreList"></ul>
-              <a class="btn btn--light" href="https://github.com/davidyen1124?tab=repositories" target="_blank" rel="noopener">All repos on GitHub ↗</a>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <!-- ——— The end ——— -->
-      <footer class="scene end" id="contact" data-theme="end" data-year="2026">
-        <div class="end__inner">
-          <p class="eyebrow">That’s the whole scroll</p>
-          <h2 class="end__title"><span>Let’s build</span> <span>something<i>.</i></span></h2>
-          <p class="end__lede">I’m a full-stack engineer who likes making big products feel small and fast. If you have one of those, or a bug that needs a rubber duck, say hi.</p>
-          <div class="end__actions">
-            <a class="btn btn--big" href="mailto:davidyen1124@gmail.com">davidyen1124@gmail.com</a>
-            <a class="btn" href="resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a>
-            <a class="btn" href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub ↗</a>
-          </div>
-          <div class="end__grid">
-            <div>
-              <h3>Awards</h3>
-              <ul>
-                <li><b>Winner</b> · Typeface Hackathon 2024 · “Blend with Multi-channel Feeds”</li>
-                <li><b>1st prize</b> · IDEAS Show 2013 · Friendly Restaurant Taipei</li>
-                <li><b>1st place</b> · Mobile Hero 2012 · Chinese Band</li>
-              </ul>
-            </div>
-            <div>
-              <h3>Education</h3>
-              <ul>
-                <li><b>Tamkang University</b> · B.S. Computer Science, 2015 · Taipei</li>
-              </ul>
-              <h3>Toolbox</h3>
-              <ul class="end__tags">
-                <li>TypeScript</li><li>JavaScript</li><li>React</li><li>Next.js</li><li>Node.js</li><li>Python</li><li>AWS</li>
-              </ul>
-            </div>
-          </div>
-          <p class="end__fine">Built with TypeScript, Vite, GSAP and a small army of Codex-generated toys. No cookies were tracked in the making of this website. The banner was lying. © <span id="yearNow">2026</span> David Yen.</p>
-        </div>
-      </footer>
+    <main id="cv" aria-label="Résumé">
+      <article>
+        <button class="x" type="button" aria-label="Back to the shelf">×</button>
+        <header>
+          <h1>David Yen</h1>
+          <p class="lede">Full-stack engineer in Sunnyvale, California. I make big things feel small and slow things feel fast. Mostly in TypeScript, for <span data-fact="years">eleven-plus years</span>.</p>
+          <p class="links"><a href="mailto:davidyen1124@gmail.com" data-fact="hello">davidyen1124@gmail.com</a> <a href="./resume.pdf" target="_blank" rel="noopener">Résumé as a PDF</a> <a href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub</a></p>
+          <p class="note">A tick means the duck has seen it happen. You can read all of it without the duck.</p>
+        </header>
+        <h2>Work</h2>
+        <section class="job">
+          <h3>Zoom</h3>
+          <p class="meta"><s>████████</s> Engineer<br />2025 to now</p>
+          <p>Something with Zoom’s SDKs for the web. This is the whole list of things I can say:</p>
+          <ul>
+            <li data-fact="meeting"><b>Meeting SDK:</b> Zoom meetings and webinars, inside somebody else’s app.</li>
+            <li data-fact="video"><b>Video SDK:</b> video, audio and screen share, with your own buttons around it.</li>
+            <li><s>██████ ███ ████████ ██ ████</s> and it went really well.</li>
+          </ul>
+        </section>
+        <section class="job">
+          <h3>Typeface</h3>
+          <p class="meta">Senior Software Engineer<br />Nov 2023 to 2025 · Bay Area</p>
+          
+          <ul>
+            <li data-fact="js">Took <b>65%</b> off the JavaScript bundle with code-splitting and lazy loading. Core Web Vitals went up. Nobody has asked where the code went.</li>
+            <li data-fact="build">Rebuilt the marketing site and blog on Next.js and GraphQL. With ISR a build went from <b>60 minutes to 2 seconds</b>, which ruined several coffee breaks.</li>
+            <li data-fact="releases">Gave marketing landing pages straight from a CMS. Releases went out <b>twice as often</b>.</li>
+            <li data-fact="canva">Shipped the <b>Canva plugin</b> that helped close a major enterprise deal.</li>
+            <li>Made WebSockets connect only when somebody needs one. The error spikes stopped and so did part of the bill.</li>
+            <li>Rich layout templates, and an infinite canvas that several people can edit at once.</li>
+          </ul>
+        </section>
+        <section class="job">
+          <h3>Houzz</h3>
+          <p class="meta">Software Engineer<br />Sep 2021 to Jun 2023 · Bay Area</p>
+          
+          <ul>
+            <li data-fact="search">Built <b>All Results</b>: one search box that looks everywhere. People searched more.</li>
+            <li data-fact="feed">Rebuilt the home feed from reusable TypeScript parts, so no button had to exist twice.</li>
+            <li data-fact="lcp">Made photo pages show their photo sooner (<b>LCP</b>) with preconnect and lazy hydration.</li>
+            <li data-fact="ab">Put A/B hooks into the Prismic CMS. An experiment became <b>one click</b>.</li>
+          </ul>
+        </section>
+        <section class="job">
+          <h3>Yahoo</h3>
+          <p class="meta">Senior Software Engineer<br />Feb 2017 to Sep 2021 · Bay Area</p>
+          
+          <ul>
+            <li data-fact="async">Turned a batch pipeline into async Java services. Reports arrive in <b>half the time</b>.</li>
+            <li data-fact="cohort">Shipped self-serve cohort reports for Campaign Insights. You no longer had to know a guy.</li>
+            <li data-fact="anomaly">Built a React dashboard for data quality that flags anomalies <b>in minutes</b>.</li>
+          </ul>
+        </section>
+        <section class="job">
+          <h3>CHOCOLABS</h3>
+          <p class="meta">R&amp;D Intern<br />Jul 2014 to Apr 2015 · Taipei</p>
+          
+          <ul>
+            <li data-fact="coverage">Wrote the Node.js back end of the “V.S.” forum with <b>90% test coverage</b>.</li>
+            <li data-fact="listeners">Took iMusee, a music app, from <b>1,000 to 10,000</b> users…</li>
+            <li data-fact="express">…by moving it to Express and MongoDB.</li>
+          </ul>
+        </section>
+        <section class="job">
+          <h3>Dcard</h3>
+          <p class="meta">Founding Engineer<br />Dec 2013 to Nov 2015 · Taipei</p>
+          
+          <ul>
+            <li data-fact="growth">Re-architected the forum on MongoDB. It grew <b>tenfold, 300 to 3,000</b> users. Everybody starts somewhere.</li>
+            <li data-fact="modal">Built the modal viewer that <b>doubled page views</b>.</li>
+            <li data-fact="second">Took <b>a full second</b> off every render.</li>
+            <li data-fact="push">Ran push notifications on Node.js and Redis across <b>three AWS zones</b>.</li>
+          </ul>
+        </section>
+        <section class="job">
+          <h3>Sparks Lab</h3>
+          <p class="meta">Indie Android developer<br />Sep 2012 to Nov 2015 · Taipei</p>
+          <p>My own label, between lectures.</p>
+          <ul>
+            <li data-fact="apps"><b>Four</b> published Android apps.</li>
+            <li data-fact="installs"><b>150,000+</b> installs.</li>
+          </ul>
+        </section>
+        <h2>After hours</h2>
+        <p>Fifty-odd public repositories. Nobody asked for any of them.</p>
+        <ul class="projects">
+          <li data-fact="organ"><b>Organ Bank.</b> A human body where every organ is a television on a concrete wall. <span><a href="https://davidyen1124.github.io/organ-bank/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/organ-bank" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="train"><b>Caltrain MCP.</b> Timetables for your A.I., so it can miss the train for you. <span><a href="https://caltrain-mcp-rho.vercel.app" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/caltrain-mcp" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="gong"><b>Chinese Band.</b> The app that won in 2012, playable in a browser at last. <span><a href="https://davidyen1124.github.io/chinese-band/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/chinese-band" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="goodchoice"><b>Mr. Goodchoice.</b> Push the blue button and the vegetables sing you a hoedown. <span><a href="https://davidyen1124.github.io/mr-goodchoice/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/mr-goodchoice" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="beaver"><b>Beaver Bounce.</b> A beaver on a pool float who may one day hit the corner. <span><a href="https://davidyen1124.github.io/beaver-bounce/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/beaver-bounce" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="neck"><b>Infinite Neck.</b> You scroll. He gets more neck. That is all of it. <span><a href="https://davidyen1124.github.io/infinite-neck/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/infinite-neck" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="fortune"><b>Fortune Cookie.</b> A scanned cookie with real physics and unreliable advice. <span><a href="https://davidyen1124.github.io/fortune-cookie/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/fortune-cookie" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="enoki"><b>Enoki, Round Trip.</b> A mushroom’s life story, told all the way through. <span><a href="https://davidyen1124.github.io/enoki-tomorrow/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/enoki-tomorrow" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="fireworks"><b>Fireworks.</b> Click to explode things. The neighbors are fine with it. <span><a href="https://davidyen1124.github.io/fireworks/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/fireworks" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="pebbling"><b>Joy of Pebbling.</b> A pebble with an afro paints other pebbles on an old VHS tape. <span><a href="https://davidyen1124.github.io/joy-of-pebbling/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/joy-of-pebbling" target="_blank" rel="noopener">Code</a></span></li>
+        </ul>
+        <p class="more">Also in the pile: <a href="https://github.com/davidyen1124/tomb-raver" target="_blank" rel="noopener">tomb-raver</a>, <a href="https://github.com/davidyen1124/pebble-prime" target="_blank" rel="noopener">pebble-prime</a>, <a href="https://github.com/davidyen1124/taiko-nights" target="_blank" rel="noopener">taiko-nights</a>, <a href="https://github.com/davidyen1124/jiaobei" target="_blank" rel="noopener">jiaobei</a>, <a href="https://github.com/davidyen1124/coffee-day" target="_blank" rel="noopener">coffee-day</a>, <a href="https://github.com/davidyen1124/rainforest-sounds" target="_blank" rel="noopener">rainforest-sounds</a>, <a href="https://github.com/davidyen1124/suffer-with-me" target="_blank" rel="noopener">suffer-with-me</a>, <a href="https://github.com/davidyen1124/taiwan-weather-live" target="_blank" rel="noopener">taiwan-weather-live</a>, <a href="https://github.com/davidyen1124/some-overly-unnecessary-project" target="_blank" rel="noopener">some-overly-unnecessary-project</a>, <a href="https://github.com/davidyen1124/Facebot" target="_blank" rel="noopener">Facebot</a>, <a href="https://github.com/davidyen1124/mrt-app" target="_blank" rel="noopener">mrt-app</a>, <a href="https://github.com/davidyen1124/pixel-eyes" target="_blank" rel="noopener">pixel-eyes</a>, <a href="https://github.com/davidyen1124/citrus-stare" target="_blank" rel="noopener">citrus-stare</a>, <a href="https://github.com/davidyen1124/cursed-face" target="_blank" rel="noopener">cursed-face</a>, <a href="https://github.com/davidyen1124/manhattan-loudness" target="_blank" rel="noopener">manhattan-loudness</a>, <a href="https://github.com/davidyen1124/beaveragent" target="_blank" rel="noopener">beaveragent</a>, <a href="https://github.com/davidyen1124/ultra-short" target="_blank" rel="noopener">ultra-short</a>, <a href="https://github.com/davidyen1124/totp-website" target="_blank" rel="noopener">totp-website</a>, <a href="https://github.com/davidyen1124/bug-match" target="_blank" rel="noopener">bug-match</a>, <a href="https://github.com/davidyen1124/decision-tree" target="_blank" rel="noopener">decision-tree</a>, <a href="https://github.com/davidyen1124/winter-solstice" target="_blank" rel="noopener">winter-solstice</a>, <a href="https://github.com/davidyen1124/cowculator" target="_blank" rel="noopener">cowculator</a>, <a href="https://github.com/davidyen1124/third-time-charm" target="_blank" rel="noopener">third-time-charm</a>, <a href="https://github.com/davidyen1124/pizza-party" target="_blank" rel="noopener">pizza-party</a>, <a href="https://github.com/davidyen1124/bug-bash" target="_blank" rel="noopener">bug-bash</a>, <a href="https://github.com/davidyen1124/cat-poop" target="_blank" rel="noopener">cat-poop</a>, <a href="https://github.com/davidyen1124/boombox" target="_blank" rel="noopener">boombox</a>, <a href="https://github.com/davidyen1124/pixel-alchemist" target="_blank" rel="noopener">pixel-alchemist</a>, <a href="https://github.com/davidyen1124/eraser-dsl-omg-so-fancy" target="_blank" rel="noopener">eraser-dsl-omg-so-fancy</a>, <a href="https://github.com/davidyen1124/museum-dot-map" target="_blank" rel="noopener">museum-dot-map</a>.</p>
+        <h2>Awards</h2>
+        <ul>
+          <li data-fact="hackathon"><b>Winner, Typeface Hackathon 2024,</b> for “Blend with Multi-channel Feeds”.</li>
+          <li data-fact="food"><b>First prize, IDEAS Show 2013,</b> for Friendly Restaurant Taipei.</li>
+          <li data-fact="band"><b>First place, Mobile Hero 2012,</b> for Chinese Band.</li>
+        </ul>
+        <h2>School</h2>
+        <ul><li data-fact="school"><b>B.S. in Computer Science,</b> Tamkang University, Taiwan, 2015.</li></ul>
+        <h2>Tools</h2>
+        <ul><li data-fact="tools">TypeScript, JavaScript, React, Next.js, Node.js, Python, AWS. One duck.</li></ul>
+        <footer>
+          <button id="tidy" type="button">Tidy the shelf</button>
+          <p class="note">No cookies, no tracking, no camera. The webcam is a prop. Models: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> scans (CC0), a fortune cookie scanned by Frank McMains (CC BY 4.0), and the rest made for this shelf. Sounds: CC0 recordings from Freesound. Voices and music are synthetic. The duck is real. <a href="./licenses.txt">All credits</a></p>
+        </footer>
+      </article>
     </main>
-
-    <div id="ui"></div>
-
-    <noscript>
-      <style>.loader{display:none}</style>
-      <p style="padding:2rem;font:16px/1.5 system-ui">David Yen, full-stack engineer. Zoom (2025–now), Typeface (2023–2025), Houzz (2021–2023), Yahoo (2017–2021), Dcard (2013–2015), CHOCOLABS (2014–2015), Sparks Lab (2012–2015). Email davidyen1124@gmail.com.</p>
-    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

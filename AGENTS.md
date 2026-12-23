@@ -1,31 +1,48 @@
 # Agent notes
 
-A scroll-driven portfolio: TypeScript + Vite + GSAP ScrollTrigger + Lenis, deployed to GitHub Pages at https://davidyen1124.github.io/portfolio/ (Vite `base: '/portfolio/'`). There is no custom domain. Keep it that way.
+"The Shelf": a 3D sideways game that is also David's résumé. TypeScript + Vite + three.js + Rapier, deployed to GitHub Pages at
+https://davidyen1124.github.io/portfolio/ by every push to `main`. There is no custom domain. Keep it that way.
+The design, room by room, is in `docs/DESIGN.md`; the brief for the objects is `docs/3D.md`.
 
-## Layout of the code
-
+## Facts
 - Years of experience: 11+ (133 months of professional roles as of Sep 2026: Dcard 23 + Yahoo 55 + Houzz 21 + Typeface/Zoom 34; the student-era Sparks Lab and CHOCOLABS are not counted). The résumé PDF's 9+ is stale. It becomes 12+ around Aug 2027.
-- `src/content.ts`: every word, number, colour and toy position. Facts must match `public/resume.pdf`, except Zoom (2025–now), which David added directly and wants kept mysterious: Zoom's Meeting SDK and Video SDK for the web, nothing more. Describe the products only the way Zoom's own docs do (developers.zoom.us), and never invent what David built. Jokes are welcome, but only when they are obviously jokes.
-- `src/render.ts`: builds the company screens, hero toys and project cards from the content.
-- `src/scenes.ts`: all scroll choreography. Each scene after the hero has `margin-top: -100vh` and a sticky `.stage`, so it slides over the previous one. A scene's timeline spans three screens: entering, alone, covered.
-- `src/ui/`: the fake notifications, cookie banner and DavidBot.
-- `art/manifest.mjs` + `scripts/gen.mjs`: images come from Codex CLI's `image_gen`. `scripts/process.mjs` writes `public/img/*.webp` and `src/art-sizes.json`.
+- Facts must match `public/resume.pdf`, except Zoom (2025 to now), which David added directly and wants kept mysterious: Zoom's Meeting SDK and Video SDK for the web, nothing more. Describe the products only the way Zoom's own docs do (developers.zoom.us), and never invent what David built. Jokes are welcome, but only when they are obviously jokes.
+- American spelling, few words, no private names.
+
+## Where things are
+- `src/cv.mjs`: the résumé page. `npm run page` writes it into `index.html`; edit cv.mjs or `Tools/page.mjs`, never index.html.
+- `src/facts.ts`: the words on the fact cards. `src/script.ts`: every spoken line and its caption.
+- `src/rooms/*.ts`: one class per company (`after.ts` holds the three after-hours rooms). `src/rooms.json`: where each room is, its light and its steps; Blender reads it too.
+- `src/phys.ts` (Thing: a model, a body, a price), `src/duck.ts`, `src/stage.ts` (Room), `src/main.ts` (loading, loop, fast forward), `src/gfx.ts` (renderer, materials, camera).
+- `src/models.json`, `src/voices.json`, `src/music.json`, `src/tiles.json`: written by the tools.
+
+## Making things
+| What | How |
+|---|---|
+| A scan | an entry in `Tools/models.mjs`, `node Tools/ph.mjs`, `npm run models` → `public/m/` |
+| An object of our own | `blender/objects/<name>.py` through `blender/blender.sh` → `assets/raw/` (git-ignored) → `npm run models` |
+| A room's walls or light | `blender/sets.py`, `blender/bakes.sh <room>` → `public/l/`, `public/e/`, then `npm run models` |
+| Company names | `blender/letters.py` |
+| A picture on a wall | `art/manifest.mjs`, `Tools/gen.mjs` (Codex image_gen), `Tools/prints.mjs` → `public/p/` |
+| A noise | `Tools/audio/find.py`, `sfx.py`, then `sources.py`. CC0 only |
+| A voice line | `src/script.ts`, then `Tools/audio/voices.py`. The ElevenLabs key stays in David's home folder; only the MP3s are in git |
+| Music | `Tools/audio/music.py` (local ACE-Step), `loop.py` |
+| Link preview, icons, README cover | `npm run cover`, with the dev server running |
 
 ## Gotchas that already bit once
-
-- GSAP inlines `translate/rotate/scale: none` on every element it animates. Never rely on those CSS properties on an animated element. Centre toys with the `.prop__c` wrapper, and put hover effects on elements GSAP doesn't touch.
-- Never put a CSS `transition` on `transform` for an element GSAP tweens: GSAP will read the mid-transition value.
-- `srcset` with `w` descriptors makes an image's intrinsic size come from `sizes`, so size toys with `width: 100%`, never `auto`.
-- `[hidden]` loses to any `display:` rule; add an explicit `[hidden] { display: none }`.
-- Phones and portrait tablets use the stacked layout; the breakpoint is duplicated in `style.css` and `scenes.ts` (`stacked`).
+- The duck's lane is z = 0 and it is .44 wide to each side. A turned box that reaches into it stops the duck without looking like it does. Give deep things their own `shape`.
+- Rooms load around the duck. Anything that touches all rooms (tidy, fast forward) has to skip the ones that aren't `ready`.
+- Only the room the duck is in, and what stands within 7 units of it, has live bodies.
+- Hull colliders are made from 12 points around the foot as well as the outline. Without them, cups fall over by themselves.
+- `rapier3d` is loaded as a .wasm file by a small plugin in `vite.config.ts`. The `-compat` package puts 4 MB of base64 into the JavaScript.
+- iPhones allow sound only from a tap, so `sound.unlock()` is called from the start button.
+- A track's loop points are in `src/music.json`: MP3 files start with a gap that decoders don't agree on.
+- Tests are silent (`--mute-audio`). Nothing in the page is there for tests.
 
 ## Before pushing
-
 ```bash
-npm run build
-npm run dev -- --port 5199 &   # then:
-npm run qa -- --vp desktop,tablet,mobile,small
-node scripts/qa-ui.mjs
+npm run build && npm run preview &
+npm run check
+node Tools/look.mjs 402x712 "go; wait 3; right 4; shot phone"     # dev server; pictures land in .cache/shots
 ```
-
-Both should report zero issues, then look at the contact sheets in `qa-shots/`.
+Then look at the pictures: a check that passes says nothing about how it looks.
