@@ -8,7 +8,7 @@ Every programmer explains their bugs to a rubber duck. This is what the duck kno
 
 A whole career stands on one very long shelf, newest job first. You are the duck, and far too many baby ducks are following you. Every
 company's corner is a toy that does what the company does: call yourself at Zoom, crush a JavaScript bundle at Typeface, search a house at
-Houzz, light the report cannon at Yahoo. At the far end a cassette deck fast-forwards you home. Nothing is screwed down.
+Houzz, light the report cannon at Yahoo. At the far end a cassette deck rewinds you home. Nothing is screwed down.
 
 | | Desk | Phone |
 |---|---|---|

@@ -10,6 +10,7 @@ import { F, cover, paper, pic, print, text, wrap, type Print } from '../prints'
 import { meshes, plain, view } from '../gfx'
 import { button } from '../gadgets'
 import { burst, puff, smoke, sparks } from '../fx'
+import { breathe } from '../warm'
 import { clamp, ease, lerp, pick, rad, rnd, smooth } from '../util'
 
 const Q = new THREE.Quaternion(), E = new THREE.Euler()
@@ -31,11 +32,13 @@ export class After1 extends Night {
   async build() {
     for (let i = 0; i < 9; i++) this.prop('track', i * 2 - 0.4, 0, -2.3)
     ;['loco', 'car', 'car'].forEach((n, i) => { const t = this.put(n, { at: [12.6 - i * 5.36, 0.28, -2.3], turn: i ? 0 : 180, kind: 'moved', mass: 9, sound: 'metal' }); t.solid = true; this.cars.push(t); t.onPoke = () => { this.leave(); return true } })
+    await breathe()
     // the loco leads into the tunnel, so it stands at the left
     this.cars.forEach((t, i) => { t.home.p.x = this.x0 + 3.1 + i * 5.36; t.place(t.home.p.x, 0.28, -2.3, t.home.q) })
     this.board = print(700, 250); this.drawBoard('NEXT TRAIN', 'now')
     this.sign(3.6, 1.28, 0.16, this.board.tex, { at: [15.6, 0, -3.9], mass: 2, sound: 'metal' }, 1)
 
+    await breathe()
     // a body made of televisions
     for (const [name, x, , up, turn] of ORGANS) {
       const y = up ? 1.98 : 0
@@ -108,7 +111,7 @@ export class After2 extends Night {
   private beaver!: THREE.Group; private b = { x: 17, y: 4, vx: 2.1, vy: 1.55 }; private aim = -1; private hits = 0; private happy = 0; private tone = new THREE.Color('#ff5fa8'); private dye = { value: new THREE.Color('#ff5fa8') }
   private neck = { v: { value: 0 } }; private head = 0; private long = false
 
-  build() {
+  async build() {
     this.put('woodcrate', { at: [9.2, 0, -2.6], kind: 'fixed', mass: 9, sound: 'wood',  }).solid = true
     for (const [n, x, , ph] of BAND) {
       const t = this.put(n, { at: [9.2 + x, 1.8, -2.4], mass: 0.6, sound: 'soft', shape: 'hull', slip: 0.9, blob: false })
@@ -119,6 +122,7 @@ export class After2 extends Night {
     }
     button(this, 6.0, 0, '#1f6fe0', 'SING', () => this.start())
 
+    await breathe()
     this.beaver = this.prop('beaver', 17, 4, -4.0); this.beaver.scale.setScalar(0.78)
     this.beaver.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m) return
@@ -127,6 +131,7 @@ export class After2 extends Night {
       m.onBeforeCompile = (sh) => { sh.uniforms.uDye = this.dye; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDye;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * .5;')      // the only one here with its own spotlight
         .replace('#include <map_fragment>', '#include <map_fragment>\nfloat hi = max(diffuseColor.r, diffuseColor.b), lo = diffuseColor.g; diffuseColor.rgb = mix(diffuseColor.rgb, uDye * hi * 1.15, smoothstep(.25, .5, (hi - lo) / max(hi, .01)) * step(diffuseColor.g, diffuseColor.b));') }
     })
+    await breathe()
     this.put('bust', { at: [25.4, 0, -1.9], turn: -8, mass: 12, sound: 'heavy', shape: 'cyl' }); const bust = this.things.at(-1)!; bust.solid = true; bust.pin()
     bust.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = this.stretch((m.material as THREE.MeshStandardMaterial).clone()); m.customDepthMaterial = this.stretch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); m.frustumCulled = false } })
     this.put('crate', { at: [13.4, 0, -3.6], turn: 20, scale: 0.8, mass: 1, sound: 'plastic' })
@@ -211,11 +216,13 @@ export class After3 extends Night {
     }
     this.cookie.onLand = open; this.cookie.onTouch = () => { if (!this.opened) open() }; this.cookie.onPoke = () => { open(); return true }
 
+    await breathe()
     this.enoki = this.put('enoki', { at: [8.2, 0, 0], kind: 'moved', mass: 0.8, sound: 'soft', shape: 'cyl' }); this.enoki.solid = true
     this.face(this.enoki, 'print', print(260, 160, (g, w, h) => { paper(g, w, h, '#f2e6c9', 0.4); text(g, 'See you', w / 2, 70, 50, { font: F.serif, italic: true, weight: 400, align: 'center' }); text(g, 'tomorrow', w / 2, 124, 50, { font: F.serif, italic: true, weight: 400, align: 'center' }) }))
     const bye = () => { if (this.trip) return; this.trip = 0.001; sound.hit('whoosh', this.enoki.x); fact('enoki'); after(0.4, () => once('enoki', { wait: 5 })) }
     this.enoki.onTouch = bye; this.enoki.onLand = bye; this.enoki.onPoke = () => { bye(); return true }
 
+    await breathe()
     for (let i = 0; i < 5; i++) {
       const X = 11.2 + i * 1.12, Z = -1.3 - (i % 2) * 0.5; this.prop('penpot', X, 0, Z, i * 50, 0.8)
       const t = this.put('rocket', { at: [X, 0.1, Z], turn: i * 70, mass: 0.6, sound: 'cardboard', shape: 'cyl' }); t.pin(); t.solid = true
@@ -224,11 +231,13 @@ export class After3 extends Night {
       t.onPoke = go; t.onQuack = (f) => { if (f > 1.5) go(); return false }
     }
 
+    await breathe()
     this.painter = this.put('painter', { at: [20.6, 0, -1.7], turn: -34, mass: 3, sound: 'ceramic', shape: 'hull' }); this.painter.solid = true; this.painter.pin()
     const easel = this.put('easel', { at: [18.4, 0, -2.2], turn: 14, scale: 1.25, mass: 3, sound: 'wood', shape: 'hull' }); easel.pin(); easel.solid = true
     this.canvas = print(680, 520, (g, w, h) => { g.fillStyle = '#efeae0'; g.fillRect(0, 0, w, h) }); this.face(easel, 'screen', this.canvas, 0.62)
     void pic('pebbles').then((i) => (this.img = i))
 
+    await breathe()
     // the other thirty: five high, six deep, holding each other up
     const names = ['tomb-raver', 'pebble-prime', 'taiko-nights', 'jiaobei', 'coffee-day', 'rainforest', 'suffer-with-me', 'taiwan-weather', 'unnecessary', 'Facebot', 'mrt-app', 'pixel-eyes', 'citrus-stare', 'cursed-face', 'loudness', 'beaveragent', 'ultra-short', 'totp', 'bug', 'misc'], tones = ['#2d6cdf', '#d8432f', '#1f8f5f', '#e6b32a', '#3a3a3f', '#7b4fd0']
     const labels = names.slice(0, 10).map((n) => print(200, 150, (g, w, h) => { paper(g, w, h, '#fbf7ec', 0.1); g.fillStyle = '#c94b3b'; g.fillRect(0, 0, w, 16); text(g, n, 14, 78, 38, { font: F.serif, italic: true, weight: 400, max: w - 26 }); g.fillStyle = '#9bb1c9'; g.fillRect(14, 96, w - 28, 2); g.fillRect(14, 124, w - 28, 2) }))

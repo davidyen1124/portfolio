@@ -10,6 +10,7 @@ import { sound } from '../sound'
 import { paper, print, text, type Print } from '../prints'
 import { plain, view } from '../gfx'
 import { burst, puff, sparks, type Sheets } from '../fx'
+import { breathe } from '../warm'
 import { clamp, coarse, lerp, rnd, smooth } from '../util'
 
 interface Balloon { t: Thing; x: number; y: number; z: number; fly: number; v: THREE.Vector3; line: THREE.Mesh; s: number }
@@ -40,6 +41,7 @@ export class Yahoo extends Room {
     })
     this.put('hourglass', { at: [1.6, 0, -1.8], mass: 1.4, sound: 'glass', shape: 'cyl' })
 
+    await breathe()
     // the exclamation mark
     this.bang = this.put('bang', { at: [8.9, 0, 0], mass: 5, sound: 'heavy', shape: 'hull', slip: 0.9 }); this.bang.pin(); this.bang.keep = true
     const fell = () => {
@@ -50,11 +52,13 @@ export class Yahoo extends Room {
     }
     this.bang.onTouch = fell; this.bang.onPoke = () => { fell(); return true }; this.bang.onQuack = (f) => { if (f > 2) fell(); return true }
 
+    await breathe()
     // the anomaly
     this.rat = this.put('rat', { at: [12.4, 0, -2.1], turn: 90, scale: 1.25, kind: 'moved', mass: 0.8, sound: 'soft' }); this.rat.solid = true
     this.rat.onPoke = () => { this.caught(); return true }; this.rat.onQuack = () => { this.scurry(); return false }
     this.dash = print(1024, 482); this.drawDash(0); this.card('dashboard', this.dash, 0.9)
 
+    await breathe()
     // reports, delivered
     this.gun = this.put('cannon', { at: [17.6, 0, -0.1], turn: 90, scale: 0.92, kind: 'fixed', mass: 30, sound: 'metal', shape: { boxes: [[0, 0.62, 0, 0.75, 0.62, 2.0]] } }); this.gun.solid = true
     const light = () => { if (!this.lit && this.fired < 4) { this.lit = 1.5; sound.hit('fuse', this.gun.x) } }
@@ -65,6 +69,7 @@ export class Yahoo extends Room {
       g.fillStyle = '#c9c4ba'; for (let i = 0; i < 6; i++) g.fillRect(22, 238 + i * 17, i === 5 ? 90 : 214, 7)
     }).tex, 0.86, 1.16, 90)
 
+    await breathe()
     // a chart with steps
     const tone = ['#ff8fbd', '#79c8ff', '#ffd257', '#9be38a', '#ffb066']; this.folk = await people(this.id)
     for (let i = 0; i < 5; i++) {

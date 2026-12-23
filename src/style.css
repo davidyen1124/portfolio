@@ -54,7 +54,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (pointer: coarse) { #pads { display: grid } #caption { left: calc(var(--l) + var(--side)); right: calc(var(--r) + var(--side)); height: 88px } }
 
 #ff { position: fixed; z-index: 7; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; color: #fff; font: 700 clamp(30px, 6vw, 64px)/1 var(--type); text-shadow: 3px 0 0 rgba(255, 40, 60, .6), -3px 0 0 rgba(40, 200, 255, .6) }
-#ff.in { opacity: 1 } #hud:has(~ #ff.in) ~ #fact { opacity: 0 } #ff b { position: absolute; left: calc(var(--l) + 24px); top: 22% } #ff span { position: absolute; right: calc(var(--r) + 24px); top: 22% }
+#ff.in { opacity: 1 } #hud:has(~ #ff.in) ~ #fact { opacity: 0 } #ff b { position: absolute; left: calc(var(--l) + 24px); top: 22% } #ff svg { display: block; height: 1em; fill: currentColor; filter: drop-shadow(3px 0 0 rgba(255, 40, 60, .6)) drop-shadow(-3px 0 0 rgba(40, 200, 255, .6)) } #ff span { position: absolute; right: calc(var(--r) + 24px); top: 22% }
 #ff::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 5px), linear-gradient(0deg, transparent 62%, rgba(255, 255, 255, .28) 63%, transparent 66%, transparent 20%, rgba(255, 255, 255, .2) 21%, transparent 23%); animation: roll .5s linear infinite }
 @keyframes roll { to { background-position: 0 0, 0 40px } }
 

@@ -12,7 +12,7 @@
     "check": "node Tools/check.mjs",
     "cover": "node Tools/cover.mjs",
     "models": "node Tools/pack.mjs",
-    "deploy:preview": "npm run build && WRANGLER_HIDE_BANNER=true npx -y wrangler pages deploy dist --project-name=david-yen-shelf --branch=main --commit-dirty=true"
+    "deploy:preview": "VITE_SITE=https://david-yen-shelf.pages.dev/ npm run build && WRANGLER_HIDE_BANNER=true npx -y wrangler pages deploy dist --project-name=david-yen-shelf --branch=main --commit-dirty=true"
   },
   "repository": {
     "type": "git",

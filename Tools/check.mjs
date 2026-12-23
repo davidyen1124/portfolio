@@ -1,5 +1,5 @@
 // Plays the built page: node Tools/check.mjs [url]      (npm run build && npm run preview first; default http://127.0.0.1:5331/)
-// Four silent browsers at once walk, hop and quack from the desk to the far end and over the fast forward: a laptop, the inside of a folding phone, and a
+// Four silent browsers at once walk, hop and quack from the desk to the far end and over the rewind: a laptop, the inside of a folding phone, and a
 // phone both ways up. Fails on any error, any missing file, a room nobody gets to, a résumé that stays empty, a button too small for a thumb, or a
 // caption that lies on the buttons or on the shelf where the duck walks. A bit more than a minute.
 import { chromium } from 'playwright'

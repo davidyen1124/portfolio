@@ -11,6 +11,7 @@ import { F, cover, pic, print, show, text, type Print } from '../prints'
 import { burst, puddle, puff } from '../fx'
 import { view } from '../gfx'
 import { keycap } from '../gadgets'
+import { breathe } from '../warm'
 import { clamp, coarse, ease, rnd, rad } from '../util'
 
 const CODE = ['const duck = new Duck()', 'duck.stack("full")', 'if (slow) makeFast()', 'bundle.shrink(0.65)', 'while (awake) build()', 'await ship()  // now!']
@@ -37,6 +38,7 @@ export class Now extends Room {
 
   async build() {
     const K = 0.68
+    await breathe()
     // two stacks of books, a plank, and his name on it
     const thick = [0.45, 0.32, 0.3, 0.27, 0.22, 0.24, 0.27, 0.28]
     for (const [cx, ids] of [[5.75, [1, 3, 7, 4, 8, 6]], [10.75, [6, 8, 1, 4, 3, 7]]] as const) {
@@ -56,9 +58,11 @@ export class Now extends Room {
       const t = this.piece('w_name', 'L' + (i + 5), { at: [8.3 + (x - 5.3) * K, 0.003, -0.1], scale: K, mass: 0.7, sound: 'metal', shape: 'hull' })
       this.letters.push(t); t.onTouch = () => this.topple()
     })
+    await breathe()
     // everything stands still until somebody touches the name
     for (const t of [...this.letters, ...this.stacks, this.plank]) { t.pin(); t.keep = true; t.onQuack = (p) => { if (p > 2) this.topple(); return true }; t.onPoke = () => { if (this.fallen) return false; this.topple(); return true } }
 
+    await breathe()
     // six keys, six tools: one jump and it is on its way
     TOOLS.forEach(([name, c, ink], i) => {
       const t = this.put('keycap', { at: [13.3 + i * 1.72, 0, 0], tilt: [14, 0, 0], scale: 0.98, kind: 'fixed', mass: 5, sound: 'none', shape: { boxes: [[0, 0.5, 0, 0.78, 0.5, 0.7]] } }); t.solid = true
@@ -70,6 +74,7 @@ export class Now extends Room {
       t.onStand = () => { if (!k.dip && !duck.carried) { duck.launch(duck.vx, 13); go() } }
     })
 
+    await breathe()
     // the laptop types what is walked on
     const lap = this.put('laptop', { at: [25.2, 0, -0.55], mass: 8, kind: 'fixed', sound: 'plastic', shape: { boxes: [[0, 0.27, 0, 1.72, 0.26, 1.2], [0, 1.65, -1.25, 1.65, 1.1, 0.14]] } }); lap.solid = true
     this.screen = print(1024, 720); this.drawCode(); this.fitScreen(lap)
@@ -79,11 +84,13 @@ export class Now extends Room {
     this.lap = lap
     this.pads.push({ x0: lap.x - 1.6, x1: lap.x + 1.6, y: 0.53, z0: -1.5, z1: 0.6, up: 7, hit: () => this.key() })
 
+    await breathe()
     // lunch
     this.boba = this.put('boba', { at: [28.5, 0, 0.1], mass: 0.7, sound: 'plastic', shape: 'cyl' })
     this.wet = puddle(this.id, '#8a5a38', 4.2); this.extra.add(this.wet)
     this.pearls = balls(this.id, coarse ? 30 : 46, '#1c0f0a', { r: 0.13, mass: 0.04, bounce: 0.6, slip: 0.2, rough: 0.08 })
 
+    await breathe()
     // the back of the shelf
     this.put('lamp', { at: [16.4, 0, -3.5], turn: 20, mass: 5, sound: 'metal', shape: { boxes: [[0, 0.15, 0, 0.7, 0.15, 0.7], [0, 2.4, 0, 0.25, 2.1, 0.25]] } })
     this.put('succulent', { at: [2.2, 0, -3.2], mass: 1.6, sound: 'ceramic', shape: 'hull' })

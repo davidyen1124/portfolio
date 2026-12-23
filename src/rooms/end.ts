@@ -12,6 +12,7 @@ import { view } from '../gfx'
 import { button } from '../gadgets'
 import { read } from '../hud'
 import { burst, type Sheets } from '../fx'
+import { breathe } from '../warm'
 import { coarse, pick, rnd } from '../util'
 
 const JOY = [['#ff5d73', '#ffd1d8', '#fff'], ['#ffd257', '#fff3c0', '#ff9a2e'], ['#6fd3ff', '#fff', '#9a8bff'], ['#8dff9a', '#fff', '#ffe36a']], BIG = 27.6
@@ -27,6 +28,7 @@ export class End extends Room {
   private letter!: Thing; private big!: Thing; private party = 0; private boomT = 0; private folk!: Flock; private paper!: Sheets; private pour = 0; private jump = 0
 
   async build() {
+    await breathe()
     // the résumé, on paper
     const board = this.put('clipboard', { at: [8.0, 0, -2.6], tilt: [78, 0, 0], scale: 1.5, kind: 'fixed', mass: 1, sound: 'wood', blob: false }); board.solid = true
     this.sign(2.3, 2.0, 0.03, print(690, 600, (g, w, h) => {
@@ -35,6 +37,7 @@ export class End extends Room {
     }).tex, { at: [8.0, 0.08, -2.42], tilt: [-12, 0, 0], kind: 'fixed', mass: 1, sound: 'paper', blob: false }).onPoke = () => { read(true); return true }
     board.onPoke = () => { read(true); return true }
 
+    await breathe()
     // write to him
     this.letter = this.put('envelope', { at: [13.6, 0, -1.6], turn: -5, scale: 1.25, kind: 'fixed', mass: 3, sound: 'paper' }); this.letter.solid = true
     this.face(this.letter, 'print', print(850, 550, (g, w, h) => {
@@ -44,6 +47,7 @@ export class End extends Room {
     const wave = () => { sound.hit('paper', this.letter.x); this.letter.jiggle(1.2); this.paper.emit(12, this.letter.x, 2, -1, 0, 11, 1, 6); fact('hello'); once('mail', { wait: 4 }) }
     this.letter.onPoke = () => { wave(); return true }; this.letter.onQuack = (f) => { if (f > 2) wave(); return false }
 
+    await breathe()
     // three first places
     ;[[17.1, 'HACKATHON', 'Typeface · 2024'], [19.1, 'IDEAS SHOW', '1st · 2013'], [21.1, 'MOBILE HERO', '1st · 2012']].forEach(([x, a, b], i) => {
       const t = this.put('trophy', { at: [x as number, 0.8, -2.7], scale: 0.86, turn: [6, 0, -8][i], mass: 3, sound: 'metal', shape: 'hull' })
@@ -57,10 +61,12 @@ export class End extends Room {
     const boss = await pic('boss')
     this.card('thanks', print(1120, 718, (g, w, h) => { g.fillStyle = '#ffd257'; g.fillRect(0, 0, w, h); cover(g, boss, w - 520, 40, 480, h - 80, 0.5, 0.3); text(g, 'Your site', 56, 230, 118, { weight: 850, max: 500 }); text(g, 'could be', 56, 350, 118, { weight: 850, max: 500 }); text(g, 'this fun.', 56, 470, 118, { weight: 850, max: 500 }); text(g, 'Press it  →', 56, 634, 84, { color: '#c4161c', weight: 800 }) }))
 
+    await breathe()
     // the tools, one more time
     this.put('toolchest', { at: [24.0, 0, -3.3], scale: 0.62, turn: -6, kind: 'fixed', mass: 14, sound: 'metal' }).solid = true
     ;['TypeScript', 'React', 'Next.js', 'Node.js', 'Python', 'AWS'].forEach((n, i) => { const p = print(300, 90, (g, w, h) => { paper(g, w, h, '#f7f1e2', 0.3); text(g, n, w / 2, 64, 62, { align: 'center', max: w - 20, weight: 800 }) }); this.sign(1.35, 0.4, 0.06, p.tex, { at: [22.6 + (i % 3) * 1.5, 0.0, 0.95 + (i > 2 ? 0.62 : 0)], tilt: [-68, rnd(-9, 9), 0], mass: 0.15, sound: 'tiny', blob: false }, 0, '#d8ccb0').body?.sleep() })
 
+    await breathe()
     // go on
     this.folk = await people(this.id)
     this.paper = this.leaves(null, 0.34, 0.24, coarse ? 90 : 200, '#ffd257')

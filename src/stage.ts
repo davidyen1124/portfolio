@@ -1,13 +1,14 @@
 // A room of the shelf: its surfaces, its things, what they do. Rooms load as the duck comes near and sleep when it has gone.
 import * as THREE from 'three'
 import { loadAll, loadShell, make, meshes, plain, roomDef, roomGain, scene, type RoomDef, type Shell } from './gfx'
-import { solid, Thing, things, type Opts } from './phys'
+import { measure, solid, Thing, things, type Opts } from './phys'
 import { drawerLabel, print, show, type Pen, type Print } from './prints'
 import { sound } from './sound'
 import { duck } from './duck'
 import { once, state } from './game'
 import { Sheets, sheets } from './fx'
 import { babies, type Pad } from './babies'
+import { breathe, warm } from './warm'
 
 export abstract class Room {
   def: RoomDef
@@ -42,12 +43,12 @@ export abstract class Room {
   /** After "tidy up". */
   tidy() {}
 
-  async load() {
+  async load(fast = false) {
     if (this.state !== 'none') return
     this.state = 'loading'
     try {
       const [shell] = await Promise.all([loadShell(this.def), loadAll([...new Set(this.models)])])
-      this.shell = shell; scene.add(shell.root, this.extra)
+      this.shell = shell; shell.root.visible = this.extra.visible = false; scene.add(shell.root, this.extra)      // nobody sees it half built
       const x = this.x0, w = this.w, closed = (this.def as { closed?: string }).closed
       shell.root.position.x = x
       for (const [a, b, shut] of [[x, x + 0.2, closed === 'left'], [x + w - 0.2, x + w, closed === 'right']] as const) {
@@ -56,9 +57,11 @@ export abstract class Room {
       }
       for (const s of this.def.steps as { x: number; w: number; h: number; z: number; d: number }[]) solid(x + s.x, x + s.x + s.w, 0, s.h, s.z - s.d / 2, s.z + s.d / 2, 0.5)
       this.card('label', drawerLabel(...this.label))
+      for (const m of new Set(this.models)) { measure(m); await breathe() }
       await this.build()
-      this.state = 'ready'
       this.sleep()
+      await warm(fast)
+      this.state = 'ready'
     } catch (e) { this.state = 'none'; throw e }
   }
   wake() {
@@ -83,7 +86,7 @@ export abstract class Room {
     t.onLand = (v) => { if (v < 3) return; duck.launch(duck.vx, up); t.jiggle(1); hit(v) }
     this.pads.push({ x0: t.x - t.half.x, x1: t.x + t.half.x, y: top, z0: t.pos.z - t.half.z, z1: t.pos.z + t.half.z, up: small, hit: () => t.jiggle(0.4) })
   }
-  put(name: string, o: Opts, group?: THREE.Group) { const t = new Thing(name, this.id, this.x0, o, group); this.things.push(t); things.add(t); return t }
+  put(name: string, o: Opts, group?: THREE.Group) { const t = new Thing(name, this.id, this.x0, o, group); t.group.visible = false; t.body?.setEnabled(false); this.things.push(t); things.add(t); return t }
   /** Model without a body, in this room's light. */
   prop(name: string, x: number, y: number, z: number, turn = 0, scale = 1) { const g = make(name, this.id); g.position.set(this.x0 + x, y, z); g.rotation.y = (turn * Math.PI) / 180; g.scale.setScalar(scale); this.extra.add(g); return g }
   /** One part of a model as a thing of its own. */

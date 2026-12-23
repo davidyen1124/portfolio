@@ -5,6 +5,7 @@ import rounds from './music.json'
 import { LINE, type Line } from './script'
 import { clamp, pick, rnd, url } from './util'
 import { view } from './gfx'
+import { breathe } from './warm'
 import type { Sound as Kind } from './phys'
 
 /** A line's length, and when each of its words starts and ends (Tools/audio/kid.py). */
@@ -60,7 +61,7 @@ class Sound {
       this.tunes = c.createGain(); this.tunes.gain.value = 0.34; this.tunes.connect(this.out)
       c.onstatechange = () => this.onState(this.heard)
       // buffers belong to no context, so a rebuilt one keeps them
-      for (const s of Object.keys(SETS)) this.warm(s)
+      void (async () => { for (const s of Object.keys(SETS)) { this.warm(s); await breathe() } })()
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().then(() => { this.onState(this.heard); if (this.wanted && !this.music) void this.play(this.wanted) }).catch(() => {})
     if (this.wanted && !this.music) void this.play(this.wanted)

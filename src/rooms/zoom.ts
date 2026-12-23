@@ -7,9 +7,10 @@ import { duck } from '../duck'
 import { babies } from '../babies'
 import { sound } from '../sound'
 import { F, cover, paper, pic, print, text, type Print } from '../prints'
-import { feed, isPhone, meshes, plain, view } from '../gfx'
+import { developed, feed, isPhone, meshes, plain, view } from '../gfx'
 import { button } from '../gadgets'
 import { burst } from '../fx'
+import { breathe } from '../warm'
 import { clamp, ease, rnd } from '../util'
 
 const V = new THREE.Vector3()
@@ -35,10 +36,12 @@ export class Zoom extends Room {
 
   async build() {
     this.word('w_zoom', 5.0, 0, -3.3, 0.8)
+    await breathe()
     // the company, as two buttons
     button(this, 3.7, 0, '#2d6cff', 'ZOOM IN', () => this.zoom(2.25))
     button(this, 6.7, 0, '#ff9a2e', 'ZOOM OUT', () => this.zoom(0.42))
 
+    await breathe()
     // Meeting SDK: a meeting, inside other people's things
     const idle = (w: number, h: number, name: string, c: string) => print(w, h, (g) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, c); q.addColorStop(1, '#10131c'); g.fillStyle = q; g.fillRect(0, 0, w, h); text(g, name, w / 2, h / 2 + 24, 64, { align: 'center', color: '#fff', max: w - 40, weight: 800 }) })
     const add = (name: string, x: number, z: number, turn: number, scale: number, label: string, c: string, shape?: { boxes: number[][] }) => {
@@ -46,14 +49,15 @@ export class Zoom extends Room {
       t.solid = true
       let m: THREE.Mesh | null = null
       if (name === 'laptop') { m = new THREE.Mesh(new THREE.PlaneGeometry(2.42, 1.88), plain(this.id, { roughness: 0.25, color: '#000' })); const uv = m.geometry.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); m.position.set(0, 1.27, 0.165); t.parts.screen.add(m) } else m = meshes(t.group, 'screen')[0] ?? null
-      const one = { t, m, on: false, off, m4: m ? (m.material as THREE.MeshStandardMaterial) : null }; this.calls.push(one); this.screen(one)
+      const one = { t, m, on: false, off, m4: m ? developed(m.material as THREE.MeshStandardMaterial) : null }; off.tex.colorSpace = THREE.NoColorSpace; this.calls.push(one); this.screen(one)
       const go = () => this.call(one); t.onPoke = () => { go(); return true }; t.onQuack = (f) => { if (f > 2) go(); return false }
     }
     add('tube', 18.7, -3.3, 6, 0.78, 'CARTOONS', '#d8432f'); add('laptop', 21.0, -2.2, -6, 0.62, 'SHOP', '#1f8f5f', { boxes: [[0, 0.17, 0, 1.07, 0.16, 0.74]] }); add('phone', 19.75, -1.5, -8, 1.0, 'GAME', '#7b4fd0')
 
+    await breathe()
     // Video SDK: the same video, your own buttons
     this.wallT = this.slab(8.4, 4.2, 0.16, { color: '#0a0b10', roughness: 0.3 }, { at: [13.0, 2.2, -4.7], mass: 9, kind: 'fixed', sound: 'glass', blob: false }); this.wallT.solid = true
-    this.wallMat = plain(this.id, { color: '#050506', emissive: '#ffffff', emissiveMap: this.eye.tex, emissiveIntensity: 1, roughness: 0.2 })
+    this.wallMat = developed(plain(this.id, { color: '#050506', emissive: '#ffffff', emissiveMap: this.eye.tex, emissiveIntensity: 1, roughness: 0.2 }))
     const face = new THREE.PlaneGeometry(8.2, 4.0)
     this.wall = new THREE.Mesh(face, this.wallMat); this.wall.position.set(0, 2.1, 0.09); this.wallT.group.add(this.wall)
     this.grid = print(isPhone ? 820 : 1230, isPhone ? 400 : 600)
@@ -65,10 +69,12 @@ export class Zoom extends Room {
     button(this, 15.6, 0, '#8a4bff', 'COLOR', () => { this.hue = (this.hue + 1) % TINT.length; sound.hit('zap', this.x0 + 15.6, 0.6) })
     this.cam = this.put('webcam', { at: [11.7, 0, 1.75], turn: 180, scale: 0.62, mass: 0.7, sound: 'plastic', shape: 'hull' })
 
+    await breathe()
     // the mute button of the whole room
     this.mic = this.put('mic', { at: [1.5, 0, -2.0], mass: 7, sound: 'heavy', shape: 'cyl' }); this.mic.pin(); this.mic.solid = true
     this.mic.onPoke = () => { this.mute(); return true }; this.mic.onQuack = (f) => { if (f > 2) this.mute(); return false }
 
+    await breathe()
     // what he does here
     const boss = await pic('boss')
     const page = print(840, 980, (g, w, h) => {

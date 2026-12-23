@@ -9,6 +9,7 @@ import { sound } from '../sound'
 import { F, print, text, type Print } from '../prints'
 import { view } from '../gfx'
 import { burst, puff, smoke } from '../fx'
+import { breathe } from '../warm'
 import { clamp, coarse, ease, lerp, rnd } from '../util'
 
 const DECK = 11.3, K = 0.62, LOCO = 18.5, STOP = 24.0
@@ -30,6 +31,7 @@ export class Choco extends Room {
     this.word('w_choco', 5.6, 0, -3.4, 0.8, { sound: 'cardboard' })
     this.folk = await people(this.id)
 
+    await breathe()
     // ninety percent wrapped
     for (let y = 0; y < 2; y++) for (let x = 0; x < 5; x++) {
       const bare = y === 1 && x === 3
@@ -38,6 +40,7 @@ export class Choco extends Room {
       if (bare) t.onLand = () => this.snap(t); else t.onTouch = () => this.test()
     }
 
+    await breathe()
     // iMusee: get on the record
     this.deck = this.put('turntable', { at: [DECK, 0, -0.35], kind: 'fixed', mass: 8, sound: 'wood', shape: { boxes: [[0, 0.36, 0, 2.2, 0.36, 1.75]] } }); this.deck.solid = true
     this.face(this.deck, 'print', print(300, 300, (g, w, h) => { g.fillStyle = '#ffb3c7'; g.fillRect(0, 0, w, h); text(g, 'iMusee', w / 2, 178, 92, { align: 'center', color: '#4a2414', weight: 850, max: w - 40 }) }))
@@ -45,6 +48,7 @@ export class Choco extends Room {
     this.put('headphones', { at: [14.4, 0, -2.8], turn: -20, mass: 0.7, sound: 'plastic', shape: 'hull' })
     this.box = this.put('boombox', { at: [21.6, 0, -3.2], turn: -8, mass: 4, sound: 'plastic' }); this.box.onPoke = () => { this.thump(1.6); return false }
 
+    await breathe()
     // Express: all aboard
     ;['loco', 'car'].forEach((n, i) => {
       const t = this.put(n, { at: [LOCO - i * 5.44 * K, 0.02, 0], scale: K, kind: 'moved', mass: 9, sound: 'metal' }); t.solid = true; this.cars.push(t)

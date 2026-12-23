@@ -29,7 +29,7 @@ class Duck {
   mime = false
   /** Off its line, while something carries it. */
   z = 0
-  /** Something else carries it (the train, the turntable, fast forward). */
+  /** Something else carries it (the train, the turntable, the rewind). */
   carried: ((dt: number) => void) | null = null
   /** Why it is carried. */
   mode: '' | 'held' | 'ride' = ''

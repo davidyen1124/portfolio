@@ -45,9 +45,9 @@ A room is a cubby of the shelf: board, back wall, a divider on each side with a 
 | yahoo | 112 … 140 | ads and numbers | the odd one out on the dashboard is a rat, the cannon delivers reports twice as fast, five groups sort themselves |
 | choco | 140 … 166 | apps, no chocolate | nine of ten squares are covered, the iMusee record goes 1,000 → 10,000, the Express train takes everybody along |
 | dcard | 166 … 192 | college friends at midnight | ×10 turns 300 users into 3,000, one bell rings in three zones, the post viewer doubles page views, the watch takes a second off |
-| sparks | 192 … 220 | his own Android apps | four phones fall like dominoes, the counter runs to 150,000 and it rains phones, a guzheng to jump on, two first prizes, and ▶▶ |
+| sparks | 192 … 220 | his own Android apps | four phones fall like dominoes, the counter runs to 150,000 and it rains phones, a guzheng to jump on, two first prizes, and ◀◀ |
 
-Fast-forward: the ▶▶ key throws you back through every company, 2012 → now, into After hours. After hours leads to the end, the end leads
+Rewind: the ◀◀ key (its arrows point left, the way the duck flies) throws you back through every company, 2012 → now, into After hours. After hours leads to the end, the end leads
 to the start. Walking left from the start finds the contact desk at once.
 
 ## Voice

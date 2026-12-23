@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Room } from './stage'
 import type { Thing } from './phys'
 import { meshes, plain } from './gfx'
-import { paper, print, show, text } from './prints'
+import { paper, print, show, text, type Pen } from './prints'
 import { sound } from './sound'
 import { after } from './game'
 
@@ -24,10 +24,10 @@ export function button(r: Room, x: number, z: number, color: string, label: stri
   t.onLand = go; t.onStand = () => { if (!n) go() }; t.onPoke = () => { go(); return true }
   return t
 }
-/** A key of its own color, with its name where the camera reads it: on the slope in front. */
-export function keycap(r: Room, t: Thing, name: string, color: string, ink: string) {
+/** A key of its own color, with its name (or a drawing) where the camera reads it: on the slope in front. */
+export function keycap(r: Room, t: Thing, name: string | ((g: Pen, w: number, h: number) => void), color: string, ink: string) {
   for (const m of [...meshes(t.group, 'keycap'), ...meshes(t.group, 'print')]) { const s = (m.material = (m.material as THREE.MeshStandardMaterial).clone()) as THREE.MeshStandardMaterial; s.map = null; s.color.set(color); s.needsUpdate = true }
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.72), plain(r.id, { map: print(360, 200, (g, w, h) => { g.clearRect(0, 0, w, h); text(g, name, w / 2, 142, 128, { align: 'center', color: ink, max: w - 20, weight: 850 }) }).tex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })), uv = p.geometry.getAttribute('uv')
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.72), plain(r.id, { map: print(360, 200, (g, w, h) => { g.clearRect(0, 0, w, h); if (typeof name === 'function') name(g, w, h); else text(g, name, w / 2, 142, 128, { align: 'center', color: ink, max: w - 20, weight: 850 }) }).tex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })), uv = p.geometry.getAttribute('uv')
   for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
   p.position.set(0, 0.56, 0.76); p.rotation.x = -0.3; p.name = 'name'; t.group.add(p)
 }

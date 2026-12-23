@@ -11,6 +11,7 @@ import { F, cover, paper, pic, print, text, type Print } from '../prints'
 import { meshes, plain, view } from '../gfx'
 import { burst, puff, smoke, type Sheets } from '../fx'
 import { button, keycap } from '../gadgets'
+import { breathe } from '../warm'
 import { clamp, coarse, ease, lerp, rad, rnd, smooth } from '../util'
 
 const CX = 14.6, JAW = -1.38, FULL = 2.3, SMALL = 0.35
@@ -35,12 +36,14 @@ export class Typeface extends Room {
   async build() {
     this.word('w_typeface', 6.5, 0, -3.5, 0.78, { mass: 1.4 })
 
+    await breathe()
     // what the company sells: one press, all the ads
     const boss = await pic('boss')
     const tones: [string, string, string][] = [['#f6b22c', 'NEW DUCK', '#1b1814'], ['#e0232f', '50% DUCKIER', '#fff'], ['#2f74c0', 'DUCK DUCK SALE', '#fff']]
     this.ads = tones.map(([c, t, ink]) => this.leaves(print(300, 380, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); cover(g, boss, 18, 18, w - 36, 250, 0.5, 0.3); text(g, t, w / 2, 340, 58, { align: 'center', color: ink, max: w - 30, weight: 850 }) }).tex, 0.95, 1.2, coarse ? 34 : 60))
     button(this, 2.7, 0, '#ffd257', 'MAKE AN AD', () => { this.pouring = coarse ? 60 : 110; sound.hit('printer', this.x0 + 2.7); once('ads', { wait: 4 }); babies.burst(2, this.x0 + 2.7, 1.4, -1, 10) }, { again: 1.6 })
 
+    await breathe()
     // ENTER: an hour goes by
     this.key = this.put('keycap', { at: [5.6, 0, 0], mass: 5, tilt: [14, 0, 0], kind: 'fixed', sound: 'plastic', shape: { boxes: [[0, 0.5, 0, 0.78, 0.5, 0.7]] } }); this.key.solid = true
     keycap(this, this.key, 'build', '#c4201f', '#fff')
@@ -48,11 +51,13 @@ export class Typeface extends Room {
     this.clock = this.put('clock', { at: [7.0, 3.25, -4.18], scale: 1.15, mass: 3, sound: 'glass', blob: false }); this.clock.pin(); this.clock.keep = true
     this.clock.onQuack = (f) => { if (f > 9) this.clock.loose(0, 1, 5); return f > 9 }
 
+    await breathe()
     // the plug goes where it is pushed
     this.plug = this.put('plug', { at: [8.2, 0, 0], mass: 1.2, sound: 'none', slip: 0.35 }); this.plug.solid = true
     this.plug.body!.setEnabledRotations(false, false, false, false); this.plug.body!.setEnabledTranslations(true, true, false, false)
     this.socket = this.put('socket', { at: [11.3, 0, 0], kind: 'fixed', sound: 'metal' }); this.socket.solid = true
 
+    await breathe()
     // the vice: walking past it turns the screw
     this.rig = this.put('clamp', { at: [CX, 0, -2.15], mass: 14, sound: 'heavy', shape: { boxes: [[0, 0.5, 0, 2.1, 0.5, 0.6], [-1.9, 1.8, 0, 0.26, 1.6, 0.6], [1.6, 1.9, 0, 0.5, 1.5, 0.6]] } }); this.rig.pin(); this.rig.solid = true
     this.bundle = this.put('bundle', { at: [CX + JAW + FULL / 2, 0.98, -2.15], kind: 'none', blob: false }); this.tag = print(512, 512); this.drawTag(1)
@@ -65,6 +70,7 @@ export class Typeface extends Room {
       m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2; this.extra.add(m); this.inks.push(m)
     }
 
+    await breathe()
     // the podium, two steps up
     const cup = this.put('trophy', { at: [25.2, 2, -0.95], mass: 3, sound: 'metal', shape: 'hull' })
     this.face(cup, 'print', print(420, 150, (g, w, h) => { g.fillStyle = '#c9a45a'; g.fillRect(0, 0, w, h); text(g, '1st · HACKATHON', w / 2, 66, 44, { align: 'center', max: 380 }); text(g, '2024', w / 2, 126, 50, { align: 'center' }) }))
@@ -74,9 +80,11 @@ export class Typeface extends Room {
     this.put('box', { at: [12.3, 0, -3.9], turn: 10, scale: 0.8, mass: 1, sound: 'cardboard' })
     this.put('box', { at: [22.6, 0, -4.1], turn: -14, scale: 0.6, mass: 0.6, sound: 'cardboard', blob: false })
 
+    await breathe()
     // removed JavaScript, by the box
     this.bits = await Flock.of('box', this.id, coarse ? 24 : 44, { scale: 0.26, r: 0.72, mass: 0.12, bounce: 0.35, shadow: !coarse, life: 16 })
 
+    await breathe()
     // one page, four hands
     this.art = print(1000, 620); this.wipe()
     this.board = this.sign(5.0, 3.1, 0.14, this.art.tex, { at: [20.75, 2.75, -4.66], mass: 6, kind: 'fixed', sound: 'wood', blob: false }, 0, '#e9e2d4', 0.5); this.board.solid = true

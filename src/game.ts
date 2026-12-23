@@ -2,7 +2,7 @@
 import { FACTS } from './facts'
 import { sound } from './sound'
 
-export const state = { found: new Set<string>(), quacks: 0, megas: 0, said: new Set<string>(), /** Fast forward: nothing counts, nobody speaks. */ quiet: false }
+export const state = { found: new Set<string>(), quacks: 0, megas: 0, said: new Set<string>(), /** The rewind: nothing counts, nobody speaks. */ quiet: false }
 export const hooks = { fact: (_id: string) => {} }
 
 export function fact(id: string) {

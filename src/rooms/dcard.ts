@@ -11,6 +11,7 @@ import { cover, pic, print, text, type Print } from '../prints'
 import { view } from '../gfx'
 import { button } from '../gadgets'
 import { burst, puff, type Sheets } from '../fx'
+import { breathe } from '../warm'
 import { coarse, pick, rnd } from '../util'
 
 interface Snap { p: [Thing, number, number, number, THREE.Quaternion][]; x: number; y: number }
@@ -36,6 +37,7 @@ export class Dcard extends Room {
     this.sign1 = print(640, 260); this.count(); this.sign(3.4, 1.38, 0.12, this.sign1.tex, { at: [8.9, 2.1, -4.7], mass: 2, kind: 'fixed', sound: 'plastic', blob: false }, 0.8).solid = true
     button(this, 6.6, 0, '#2f8fdc', '× 10', () => { this.out = coarse ? 55 : 120; if (this.users >= 3000) this.users = 300; sound.hit('horn', this.x0 + 6.6, 0.5); once('growth', { wait: 3 }); babies.burst(2, this.x0 + 6.6, 1.4, 0, 10) }, { again: 1.4 })
 
+    await breathe()
     // midnight: everybody is dealt somebody
     this.clock = this.put('mantel', { at: [11.4, 0, -2.5], turn: 4, mass: 7, sound: 'wood', kind: 'fixed' }); this.clock.solid = true; this.clock.onPoke = () => { this.midnight(); return true }
     const boss = await pic('boss')
@@ -44,6 +46,7 @@ export class Dcard extends Room {
       g.save(); g.beginPath(); g.arc(w / 2, 152, 66, 0, 7); g.clip(); cover(g, boss, w / 2 - 66, 86, 132, 132, 0.5, 0.25); g.restore(); text(g, 'likes bread', w / 2, 262, 36, { align: 'center', weight: 700, max: w - 16 })
     }).tex, 0.8, 1.14, coarse ? 60 : 110)
 
+    await breathe()
     // one notification, three zones
     ;[14.0, 15.3, 16.6].forEach((x) => {
       const t = this.put('bell', { at: [x, 0, 0], kind: 'fixed', scale: 1.15, mass: 2, sound: 'metal', shape: 'cyl' }); t.solid = true
@@ -52,6 +55,7 @@ export class Dcard extends Room {
       this.bouncy(t, 14, go, 11); t.onStand = () => { if (!b.hit) go() }; t.onPoke = () => { go(); return true }; t.onQuack = (f) => { if (f > 2) go() }
     })
 
+    await breathe()
     // the post viewer: close one and the next is there already
     this.board = print(640, 220); this.sign(3.6, 1.24, 0.12, this.board.tex, { at: [21.5, 4.6, -4.6], mass: 2, kind: 'fixed', sound: 'plastic', blob: false }, 0.85).solid = true; this.seen()
     POSTS.forEach(([s, c, e], i) => {

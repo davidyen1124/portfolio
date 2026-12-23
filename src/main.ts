@@ -5,12 +5,13 @@ import '@fontsource/instrument-serif/400.css'
 import '@fontsource/instrument-serif/400-italic.css'
 import './style.css'
 import * as THREE from 'three'
-import { ROOMS, camera, draw, frame, late, loadAll, loadEnv, onLamp, renderer, resize, scene, view } from './gfx'
+import { ROOMS, draw, stroke, frame, late, loadAll, loadEnv, onLamp, renderer, resize, scene, view } from './gfx'
 import { blast, clock, events, gravity, initPhysics, solid, step, things } from './phys'
 import { duck, input } from './duck'
 import { babies } from './babies'
 import { flocks } from './flock'
 import { chaos } from './chaos'
+import { nextFrame, pace, warm } from './warm'
 import { hooks, once, paced, slowmo, state, tick, after } from './game'
 import { noise, sound } from './sound'
 import { found, headline, hudTick, offer, read, reading, ui } from './hud'
@@ -94,15 +95,7 @@ duck.on.quack = (big) => {
 onLamp.f = (x) => sound.hit('lamp', x, 0.7)
 sound.stale = (l) => { const r = rooms.find((q) => q.lines.includes(l.id)); return !!r && (duck.x < r.x0 - 2.5 || duck.x > r.x0 + r.w + 2.5) }
 
-// ——— loading: this room first, then the next ones, then the one behind (all of them before the fast forward)
-/** Shaders and pictures of a room go to the GPU before anybody sees it, a few per frame. */
-async function prepare(r: Room) {
-  const roots = [r.shell.root, r.extra, ...r.things.map((t) => t.group)], was = roots.map((o) => o.visible), tex = new Set<THREE.Texture>()
-  for (const o of roots) { o.visible = true; o.traverse((c) => { const m = (c as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) for (const v of Object.values(q)) if ((v as THREE.Texture)?.isTexture && !(v as THREE.Texture).isRenderTargetTexture) tex.add(v as THREE.Texture) }) }
-  const done = renderer.compileAsync(scene, camera); roots.forEach((o, i) => (o.visible = was[i])); await done
-  let n = 0
-  for (const t of tex) { if (t.image) renderer.initTexture(t); if (++n % 3 === 0) await new Promise((ok) => requestAnimationFrame(ok)) }
-}
+// ——— loading: this room first, then the next ones, then the one behind (all of them before the rewind)
 const wanted = new Set<Room>()
 let busy = false
 function want(r: Room | undefined) { if (!r || r.state !== 'none') return; wanted.add(r); if (!busy) void fetchNext() }
@@ -112,7 +105,7 @@ async function fetchNext() {
   while (wanted.size) {
     const x = duck.x + duck.face * 14, r = [...wanted].sort((a, b) => Math.abs(a.x0 + a.w / 2 - x) - Math.abs(b.x0 + b.w / 2 - x))[0]
     wanted.delete(r)
-    try { await r.load(); await Promise.race([prepare(r), new Promise((ok) => setTimeout(ok, 5000))]) } catch { await new Promise((ok) => setTimeout(ok, 1500)) /* asked for again when the duck gets there */ }
+    try { await r.load() } catch { await new Promise((ok) => setTimeout(ok, 1500)) /* asked for again when the duck gets there */ }
   }
   busy = false
 }
@@ -141,7 +134,7 @@ function manage() {
 ui.tidy = () => { chaos.tidy(); gravity(-42); duck.grow(1); babies.big = 1; for (const t of things) t.reset(); for (const f of flocks) f.clear(); for (const r of rooms) if (r.state === 'ready') { r.tidy(); const on = r.live; r.live = !on; on ? r.wake() : r.sleep() } for (const s of sheets) s.clear(); state.said.clear() }
 ui.home = () => { read(false); duck.teleport(3.2); view.x = 3.2; plan(now) }
 
-// ——— fast forward: from the first year, over everything on the way, to after hours
+// ——— rewind: from the first year, over everything on the way, to after hours
 const ff = $('#ff'), ffYear = $('#ff span')
 let rolling = false
 sparksLab.onPlay = () => {
@@ -215,17 +208,19 @@ async function boot() {
   solid(MIN, MAX, -1, 0, -5.2, 2.4); solid(MIN, MAX, 0, 12.5, -5.6, -5)      // the board and the back wall, under rooms that are still on their way
   duck.init(3.1)
   view.x = 7.6
-  await now.load()
+  const pump = () => { if (ready) return; pace.frame++; if (stroke.length) { frame(7.6, 0.016, 0); draw() } requestAnimationFrame(pump) }; frame(7.6, 0.016, 0); pump()
+  void warm(true)      // the duck and its family, while the room is on its way
+  await now.load(true)
   now.wake(); here = now; now.visits = 1; void sound.play('caper')
-  await renderer.compileAsync(scene, camera)
-  ready = true
+  await nextFrame(); ready = true; pace.ms = 4
   document.body.classList.remove('loading')
   $('#go span').textContent = 'Play'
   $('#how').textContent = coarse ? 'Tap to throw ducks. Drag to grab.' : 'Arrows, space, X. Click to throw ducks. Drag to grab.'
   $('#go').addEventListener('click', () => { sound.unlock(); begin() })
   requestAnimationFrame((t) => { last = t; loop(t) })
-  plan(now)
+  void warm(); void arm(); plan(now)      // first the rest of this room
 }
+const arm = (): Promise<unknown> => chaos.init().catch(() => new Promise((ok) => setTimeout(ok, 5000)).then(arm))
 // the phone took the graphics memory away: start again, but not over and over
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let t = 0; try { t = +(sessionStorage.getItem('lost') ?? 0); sessionStorage.setItem('lost', String(Date.now())) } catch { /* private window */ } if (Date.now() - t > 60000) location.reload() })
 void boot(); void Q

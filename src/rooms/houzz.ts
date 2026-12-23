@@ -11,6 +11,7 @@ import { plain, view } from '../gfx'
 import { button } from '../gadgets'
 import { burst, puff } from '../fx'
 import tiles from '../tiles.json'
+import { breathe } from '../warm'
 import { clamp, ease, rnd } from '../util'
 
 const LOOT = ['lemon', 'gnome', 'plunger', 'bulb', 'pillow', 'plant', 'croissant', 'gnome', 'lemon', 'frame', 'pillow', 'glasses', 'bulb', 'cat', 'lamp', 'plunger', 'avocado', 'succulent']
@@ -43,6 +44,7 @@ export class Houzz extends Room {
 
     this.pads.push({ x0: this.sofa.x - 2.2, x1: this.sofa.x + 2.2, y: 1.0, z0: -1.2, z1: 0.8, up: 12, hit: () => { this.dip = Math.max(this.dip, 0.5) } })
 
+    await breathe()
     // the search box is a box
     this.box = this.put('box', { at: [11.2, 0, 0], kind: 'fixed', mass: 6, sound: 'cardboard',  }); this.box.solid = true
     this.field = print(640, 214); this.drawField()
@@ -54,6 +56,7 @@ export class Houzz extends Room {
     const BIG = ['plant', 'lamp', 'frame', 'cat', 'gnome', 'plunger', 'succulent']
     this.loot = LOOT.map((n) => this.put(n, { at: [15, 0, 0], hidden: true, scale: n === 'plant' || n === 'lamp' ? 0.42 : n === 'frame' ? 0.6 : BIG.includes(n) ? 0.7 : 0.95, mass: BIG.includes(n) ? 0.9 : 0.35, sound: n === 'cat' || n === 'gnome' || n === 'succulent' ? 'ceramic' : n === 'bulb' || n === 'glasses' ? 'glass' : n === 'pillow' ? 'soft' : 'tiny', shape: 'hull', blob: false }))
 
+    await breathe()
     // pictures that are there before you are
     await Promise.all((['kitchen-a', 'kitchen-b', 'kitchen-c'] as const).map(async (name, i) => {
       const x = 10.6 + i * 3.1, p = print(480, 344), f = this.put('frame', { at: [x, 4.3, -4.72], mass: 0.9, sound: 'wood', blob: false }); f.pin(); f.keep = true

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d'
 import * as glue from '@dimforge/rapier3d/rapier_wasm3d_bg.js'
 import wasm from '@dimforge/rapier3d/rapier_wasm3d_bg.wasm?url'
-import { make, scene } from './gfx'
+import { model, make, scene } from './gfx'
 import { clamp, rad, rnd } from './util'
 
 export { RAPIER }
@@ -90,10 +90,10 @@ export class Thing {
     this.mass = o.mass ?? 1; this.sound = o.sound ?? 'wood'
     this.home.p.copy(g.position); this.home.q.copy(g.quaternion)
     // its own size, untransformed
-    const p = g.position.clone(), r = g.quaternion.clone()
+    const p = g.position.clone(), r = g.quaternion.clone(), k = o.scale ?? 1, own = group ? null : measure(name)
     g.position.set(0, 0, 0); g.quaternion.identity(); g.updateMatrixWorld(true)
-    box.setFromObject(g, true); box.getSize(this.half).multiplyScalar(0.5); box.getCenter(this.mid)
-    if (o.kind !== 'none') this.makeBody(p, r)
+    if (own) { this.half.copy(own.half).multiplyScalar(k); this.mid.copy(own.mid).multiplyScalar(k) } else { box.setFromObject(g, true); box.getSize(this.half).multiplyScalar(0.5); box.getCenter(this.mid) }
+    if (o.kind !== 'none') this.makeBody(p, r, own ? () => own.points.map((q) => q * k) : () => points(g))
     g.position.copy(p); g.quaternion.copy(r); g.updateMatrixWorld(true)
     this.a.p.copy(p); this.a.q.copy(r); this.b.p.copy(p); this.b.q.copy(r)
     this.blobSize = o.blob === false ? 0 : Math.max(this.half.x, this.half.z)
@@ -101,7 +101,7 @@ export class Thing {
     scene.add(g)
   }
 
-  private makeBody(p: THREE.Vector3, r: THREE.Quaternion) {
+  private makeBody(p: THREE.Vector3, r: THREE.Quaternion, outline: () => Float32Array) {
     const o = this.opts, k = o.kind ?? 'dynamic'
     const d = k === 'fixed' ? RAPIER.RigidBodyDesc.fixed() : k === 'moved' ? RAPIER.RigidBodyDesc.kinematicPositionBased() : RAPIER.RigidBodyDesc.dynamic()
     d.setTranslation(p.x, p.y, p.z).setRotation(r).setSleeping(true).setLinearDamping(0.15).setAngularDamping(0.5).setCanSleep(true)
@@ -113,7 +113,7 @@ export class Thing {
     else if (s === 'ball') list.push(RAPIER.ColliderDesc.ball((h.x + h.y + h.z) / 3).setTranslation(m.x, m.y, m.z))
     else if (s === 'cyl') list.push(RAPIER.ColliderDesc.cylinder(h.y, (h.x + h.z) / 2).setTranslation(m.x, m.y, m.z))
     else if (s === 'hull') {
-      const pts = points(this.group), c = RAPIER.ColliderDesc.convexHull(pts)
+      const pts = outline(), c = RAPIER.ColliderDesc.convexHull(pts)
       list.push(c ?? RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z).setTranslation(m.x, m.y, m.z))
     } else list.push(RAPIER.ColliderDesc.cuboid(Math.max(h.x, 0.015), Math.max(h.y, 0.015), Math.max(h.z, 0.015)).setTranslation(m.x, m.y, m.z))
     for (const c of list) { c.setMass(this.mass / list.length).setFriction(o.slip ?? 0.6).setRestitution(o.bounce ?? 0.12).setCollisionGroups(BIG); world.createCollider(c, this.body!) }
@@ -172,6 +172,17 @@ export class Thing {
   free() { if (this.body) world.removeRigidBody(this.body); this.body = null; scene.remove(this.group) }
 }
 
+/** A model's size and outline: worked out once, however many of it there are. */
+const sizes = new Map<string, { half: THREE.Vector3; mid: THREE.Vector3; points: Float32Array }>()
+export function measure(name: string) {
+  let s = sizes.get(name)
+  if (!s) {
+    const g = model(name); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g, true)
+    s = { half: b.getSize(new THREE.Vector3()).multiplyScalar(0.5), mid: b.getCenter(new THREE.Vector3()), points: points(g) }; sizes.set(name, s)
+  }
+  return s
+}
+const RING = Array.from({ length: 12 }, (_, k) => [Math.cos(k * 0.5236 + 0.26), Math.sin(k * 0.5236 + 0.26)])
 /** A few hundred points of the model, enough for its hull. */
 function points(g: THREE.Group) {
   const all: number[] = []
@@ -193,7 +204,7 @@ function points(g: THREE.Group) {
     const foot = lo.y + (hi.y - lo.y) * 0.03, far = Array.from({ length: 12 }, () => new THREE.Vector3()), best = far.map(() => -9e9)
     for (let i = 0; i < a.count; i++) {
       v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld)
-      if (v.y <= foot) for (let k = 0; k < 12; k++) { const d = v.x * Math.cos(k * 0.5236 + 0.26) + v.z * Math.sin(k * 0.5236 + 0.26); if (d > best[k]) { best[k] = d; far[k].copy(v) } }
+      if (v.y <= foot) for (let k = 0; k < 12; k++) { const d = v.x * RING[k][0] + v.z * RING[k][1]; if (d > best[k]) { best[k] = d; far[k].copy(v) } }
     }
     for (const p of far) all.push(p.x, lo.y, p.z)
   })

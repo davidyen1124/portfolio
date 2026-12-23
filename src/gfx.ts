@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import rooms from './rooms.json'
 import ranges from './light.json'
 import tiles from './tiles.json'
+import { pace } from './warm'
 import { clamp, coarse, ease, lerp, rad, url } from './util'
 
 export type RoomDef = (typeof rooms)[number]
@@ -23,11 +24,13 @@ renderer.toneMappingExposure = 1.0
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 renderer.setClearColor('#0c0b0a')
+renderer.debug.checkShaderErrors = import.meta.env.DEV      // asking a program for its errors waits until it is built
 export const scene = new THREE.Scene()
 export const camera = new THREE.PerspectiveCamera(24, 1, 2, 60)
 
 // ——— loading
 const manager = new THREE.LoadingManager()
+void MeshoptDecoder.useWorkers?.(2)
 const ktx2 = new KTX2Loader(manager).setTranscoderPath(url('basis/')).detectSupport(renderer)
 const gltf = new GLTFLoader(manager).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder)
 const hdr = new HDRLoader(manager)
@@ -107,11 +110,11 @@ function dress(src: THREE.MeshStandardMaterial, room: string, own: boolean) {
   if (!own) mats.set(key, m)
   return m
 }
+/** A loaded model itself: to be looked at, not to be changed. */
+export function model(name: string) { const g = ready.get(name); if (!g) throw new Error(`model ${name} is not loaded`); return g }
 /** A copy of a loaded model for one place. Glass, screens, prints, lamps and tinted parts get their own material. */
 export function make(name: string, room: string): THREE.Group {
-  const src = ready.get(name)
-  if (!src) throw new Error(`model ${name} is not loaded`)
-  const g = src.clone(true)
+  const g = model(name).clone(true)
   g.traverse((o) => {
     const m = o as THREE.Mesh
     if (!m.isMesh) return
@@ -161,9 +164,16 @@ function shellMaterial(m: THREE.MeshStandardMaterial, lm: THREE.Texture, range: 
   return m
 }
 const texLoader = new THREE.TextureLoader(manager)
+/** A picture that is unpacked before it gets here, not on its way to the chip. */
+async function bitmap(f: string): Promise<THREE.Texture> {
+  try {
+    const t = new THREE.Texture(await createImageBitmap(await (await fetch(url(f))).blob(), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+    t.needsUpdate = true; return t
+  } catch { return texLoader.loadAsync(url(f)) }
+}
 export interface Shell { root: THREE.Group; cards: Map<string, THREE.Mesh>; mats: Map<string, THREE.MeshStandardMaterial> }
 export async function loadShell(def: RoomDef): Promise<Shell> {
-  const [g, lm] = await Promise.all([load('room_' + def.id), texLoader.loadAsync(url(`l/${def.id}.webp`)), loadEnv(def.id)])
+  const [g, lm] = await Promise.all([load('room_' + def.id), bitmap(`l/${def.id}.webp`), loadEnv(def.id)])
   lm.flipY = false; lm.colorSpace = THREE.SRGBColorSpace; lm.channel = 1; lm.generateMipmaps = false; lm.minFilter = THREE.LinearFilter
   const range = (ranges as Record<string, number>)[def.id], env = lights.get(def.id)!.env
   const out = new Map<string, THREE.MeshStandardMaterial>(), cards = new Map<string, THREE.Mesh>()
@@ -293,17 +303,31 @@ export function frame(x: number, dt: number, time: number) {
     s.light.shadow.autoUpdate = s.light.intensity > 0.01
   }
 }
-/** A small picture of the shelf from somewhere else (the webcam). Its texture is drawn upright and mirrored, as webcams do. */
+/** A small picture of the shelf from somewhere else (the webcam). It is drawn into a corner of the canvas and copied, just before the real picture
+ *  goes over it: a render target would need its own version of every program in sight. The texture is upright and mirrored, as webcams do. */
 export function feed(w: number, h: number) {
-  const rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, samples: phone ? 0 : 4 }), t = rt.texture, cam = new THREE.PerspectiveCamera(46, w / h, 0.4, 30)
+  const t = new THREE.FramebufferTexture(w, h), cam = new THREE.PerspectiveCamera(46, w / h, 0.4, 30), at = new THREE.Vector2(), c = canvas
+  t.format = THREE.RGBFormat; t.internalFormat = 'RGB8'      // the canvas has no alpha, and a copy may not invent one
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(-1, -1); t.offset.set(1, 1)
   return { tex: t, cam, take() {
-    const s = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false
-    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = s
+    if (c.width < w || c.height < h) return
+    const k = 1 / renderer.getPixelRatio(), s = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false
+    renderer.setViewport(0, 0, w * k, h * k); renderer.setScissor(0, 0, w * k, h * k); renderer.setScissorTest(true)
+    renderer.render(scene, cam); renderer.copyFramebufferToTexture(t, at)
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, view.w, view.h); renderer.shadowMap.autoUpdate = s
   } }
+}
+/** For a screen that shows a feed: what comes off the canvas is a finished picture, and has to be turned back into light. */
+export function developed(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= sRGBTransferEOTF(texture2D(emissiveMap, vEmissiveMapUv)).rgb;') }
+  m.customProgramCacheKey = () => 'developed'
+  return m
 }
 const tmpC = new THREE.Color()
 /** Something that changes the light after the room has set it. */
 export const late: { f: (() => void) | null } = { f: null }
-export const draw = () => { late.f?.(); renderer.render(scene, camera) }
+/** What has to be drawn once before it is seen (src/warm.ts). */
+export const stroke: { before: () => void; after: () => void }[] = []
+export const draw = () => { pace.frame++; late.f?.(); const s = stroke.shift(); s?.before(); renderer.render(scene, camera); s?.after() }
 export const isPhone = phone

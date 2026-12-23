@@ -11,6 +11,7 @@ import { F, cover, paper, pic, print, text } from '../prints'
 import { meshes, view } from '../gfx'
 import { burst, sparks } from '../fx'
 import { keycap } from '../gadgets'
+import { breathe } from '../warm'
 import { clamp, coarse, ease, lerp, rad, rnd } from '../util'
 
 const PENTA = [-12, -10, -8, -5, -3, 0, 2, 4, 7, 9, 12, 14, 16]
@@ -35,6 +36,7 @@ export class Sparks extends Room {
   async build() {
     this.name = this.word('w_sparks', 5.9, 3.55, -4.5, 0.72, { sound: 'glass', blob: false }); this.name.forEach((t) => { t.pin(); t.keep = true; t.onQuack = (f) => { this.flick = 1; sound.hit('zap', t.x, 0.6); for (let i = 0; i < 6; i++) sparks.add(t.x + rnd(-0.6, 0.6), 4.6, -4.1, rnd(-2, 2), rnd(-1, 3), rnd(0, 3), 0.8, 0.12, '#ffd98a', { g: -12 }); if (f > 8) t.loose(rnd(-1, 1), 1, 5); return f > 8 } })
 
+    await breathe()
     // four apps, standing in a row
     for (let i = 0; i < 4; i++) {
       const t = this.put('oldphone', { at: [4.0 + i * 0.92, 0, -0.05], turn: 62, scale: 1.25, mass: 0.35, sound: 'plastic' }), [a, c, k] = APPS[i]
@@ -44,11 +46,13 @@ export class Sparks extends Room {
       t.onTouch = go; t.onPoke = go; t.onQuack = (f) => { if (f > 2) go() }
     }
 
+    await breathe()
     // the counter: 150,000 and no brake
     this.tally = this.put('counter', { at: [9.4, 0, -0.02], kind: 'fixed', mass: 5, sound: 'metal',  }); this.tally.solid = true
     const count = () => { if (!this.rate && !this.full) { this.rate = 3; sound.hit('ratchet', this.tally.x); after(0.5, () => once('installs', { wait: 6 })) } }
     this.tally.onLand = count; this.tally.onStand = count; this.tally.onPoke = () => { count(); return true }
 
+    await breathe()
     // the instrument
     this.zheng = this.put('guzheng', { at: [ZX, 0, -0.1], kind: 'fixed', mass: 9, sound: 'none',  }); this.zheng.solid = true
     this.zheng.onLand = (v) => { this.pluck(0, clamp(v / 14, 0.5, 1)); this.pluck(2, 0.6); this.pluck(4, 0.5); if (v > 3) duck.launch(duck.vx, 13.5) }
@@ -61,10 +65,12 @@ export class Sparks extends Room {
       this.face(t, 'print', print(420, 150, (g, w, h) => { g.fillStyle = '#c9a45a'; g.fillRect(0, 0, w, h); text(g, a as string, w / 2, 66, 48, { align: 'center', max: 390 }); text(g, b as string, w / 2, 126, 46, { align: 'center' }) }))
     })
 
+    await breathe()
     // the way home
     this.play = this.put('tapedeck', { at: [26.0, 0, -0.5], turn: -10, kind: 'fixed', mass: 9, sound: 'plastic',  }); this.play.solid = true
     const key = this.put('keycap', { at: [24.3, 0, 0], tilt: [14, 0, 0], scale: 1.35, kind: 'fixed', mass: 5, sound: 'plastic', shape: { boxes: [[0, 0.68, 0, 1.05, 0.68, 0.95]] } }); key.solid = true
-    keycap(this, key, '▶▶', '#c4201f', '#fff')
+    // back the way it came: the arrows point left, like the duck will. Drawn, because a phone turns the character into an emoji
+    keycap(this, key, (g, w, h) => { g.fillStyle = '#fff'; for (const x of [w / 2 - 78, w / 2 + 4]) { g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 74, h / 2 - 58); g.lineTo(x + 74, h / 2 + 58); g.fill() } }, '#c4201f', '#fff')
     const go = () => { if (this.pressed) return; this.pressed = 1; sound.hit('clunk', key.x, 1.2); after(0.25, () => this.onPlay()); after(8, () => (this.pressed = 0)) }
     key.onLand = go; key.onStand = go; key.onPoke = () => { go(); return true }; this.play.onLand = this.play.onStand = go; this.play.onPoke = () => { go(); return true }; this.ffKey = key
 

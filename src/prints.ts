@@ -17,7 +17,7 @@ export function print(w: number, h: number, f?: (g: Pen, w: number, h: number) =
 const pics = new Map<string, Promise<HTMLImageElement>>()
 export function pic(name: string) {
   let p = pics.get(name)
-  if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url(`p/${name}.webp`) }); pics.set(name, p) }
+  if (!p) { const i = new Image(); i.src = url(`p/${name}.webp`); p = i.decode().then(() => i); p.catch(() => pics.delete(name)); pics.set(name, p) }      // unpacked before anybody draws it
   return p
 }
 export function cover(g: Pen, i: HTMLImageElement, x: number, y: number, w: number, h: number, fx = 0.5, fy = 0.5) {

@@ -8,6 +8,7 @@ import { balls, people, type Flock } from './flock'
 import { sound } from './sound'
 import { after, slowmo, state } from './game'
 import { burst, puff, smoke } from './fx'
+import { warm } from './warm'
 import { coarse, pick, rnd } from './util'
 
 type Kind = 'bug' | 'down' | 'friday' | 'scale' | 'dark' | 'leak' | 'traffic'
@@ -34,15 +35,20 @@ class Chaos {
     if (k === 'down') { sound.hit('zap', duck.x, 0.8); gravity(-1.2); this.kick(3.2, 1.4); babies.scatter(5); if (!duck.carried) duck.launch(duck.vx, 7) }
     if (k === 'scale') { duck.grow(2.1); sound.hit('inflate', duck.x, 1); babies.scatter(4) }
     if (k === 'dark') { babies.dance = 9; void sound.play('hoedown', 1.12) }
-    if (k === 'leak') { this.left = coarse ? 44 : 110; this.pearls ??= balls('now', coarse ? 60 : 130, '#1c0f0a', { r: 0.17, mass: 0.05, bounce: 0.62, slip: 0.2, rough: 0.08, shadow: !coarse }) }
-    if (k === 'traffic') { this.left = coarse ? 34 : 70; void this.crowd() }
-    if (k === 'bug') { this.bugs = 0; void this.hatch() }
+    if (k === 'leak') { this.left = coarse ? 44 : 110; }
+    if (k === 'traffic') { this.left = coarse ? 34 : 70 }
+    if (k === 'bug') { this.bugs = 0; this.hatch() }
   }
-  private async crowd() { this.users = await people(roomAt(duck.x).id) }
-  private async hatch() {
-    if (!this.bug) { const g = (await load('bug')).clone(true); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = (m.material as THREE.MeshStandardMaterial).clone(); (m.material as THREE.MeshStandardMaterial).envMap = roomEnv('typeface') ?? roomEnv('now'); m.castShadow = true } }); this.bug = new THREE.Group(); this.bug.add(g); scene.add(this.bug); this.windup = g.getObjectByName('key') }
-    if (this.now !== 'bug') return
-    this.bug.visible = true; this.bugX = duck.x + duck.face * (view.vw * 0.45); this.bugV = -duck.face * 7; this.bugY = 0; babies.lure = { x: () => this.bugX, z: 0.4 }; sound.hit('ratchet', this.bugX, 1, 1.4); sound.hit('ticks', this.bugX, 1.2, 1.3)
+  /** Everything it throws around is made before it is needed. */
+  async init() {
+    const [src, users] = await Promise.all([load('bug'), people('now')])
+    this.users = users; this.pearls = balls('now', coarse ? 60 : 130, '#1c0f0a', { r: 0.17, mass: 0.05, bounce: 0.62, slip: 0.2, rough: 0.08, shadow: !coarse })
+    const g = src.clone(true); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = (m.material as THREE.MeshStandardMaterial).clone(); (m.material as THREE.MeshStandardMaterial).envMap = roomEnv('now'); m.castShadow = true } }); this.bug = new THREE.Group(); this.bug.add(g); this.bug.visible = false; scene.add(this.bug); this.windup = g.getObjectByName('key')
+    await warm(); this.armed = true
+  }
+  private armed = false
+  private hatch() {
+    this.bug!.visible = true; this.bugX = duck.x + duck.face * (view.vw * 0.45); this.bugV = -duck.face * 7; this.bugY = 0; babies.lure = { x: () => this.bugX, z: 0.4 }; sound.hit('ratchet', this.bugX, 1, 1.4); sound.hit('ticks', this.bugX, 1.2, 1.3)
   }
   private catch() {
     const n = ++this.bugs; sound.hit('squeal', this.bugX, 0.7, 1.4); burst(this.bugX, 0.6, 0.6, 26, 6, ['#ffd257', '#7dffb0', '#ff5d73', '#fff'], 0.8, 0.13); puff(this.bugX, 0.4, 0.6, 7, 0.3); sound.bark('yay', this.bugX, 0.7)
@@ -61,7 +67,7 @@ class Chaos {
   step(h: number, playing: boolean) {
     this.t += h
     if (!this.now) {
-      if (!playing || this.busy || state.quiet || duck.carried) return
+      if (!playing || !this.armed || this.busy || state.quiet || duck.carried) return
       if ((this.wait -= h) > 0 || sound.busy) return
       if (!this.deck.length) this.deck = (['bug', 'scale', 'down', 'traffic', 'friday', 'dark', 'leak'] as Kind[]).map((k) => ({ k, r: Math.random() })).sort((a, b) => a.r - b.r).map((q) => q.k)
       this.fire(this.deck.pop()!); return
