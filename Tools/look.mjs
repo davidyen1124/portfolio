@@ -1,11 +1,12 @@
 // Drives the page in a silent headless Chromium on the Mac's GPU and takes pictures.
+// A size with a t behind it (951x537t) is a touch screen.
 //   node Tools/look.mjs 1512x826 "go; wait 1; right 2; shot name; x 60; js duck.quack(1)" [port]
 // js runs with the page's own modules in reach (dev server only): duck, gfx, game, things, input, rooms…
 import { chromium } from 'playwright'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 const PW = homedir() + '/Library/Caches/ms-playwright/', SHELL = PW + readdirSync(PW).filter((d) => d.startsWith('chromium_headless_shell')).sort().at(-1) + '/chrome-headless-shell-mac-arm64/chrome-headless-shell'      // whichever is installed
-const [vp, script, port = '5330'] = process.argv.slice(2), [w, h] = vp.split('x').map(Number), touch = w < 700 || h < 430
+const [vp, script, port = '5330'] = process.argv.slice(2), [w, h] = vp.split('x').map(parseFloat), touch = vp.endsWith('t') || w < 700 || h < 430
 mkdirSync('.cache/shots', { recursive: true })
 const b = await chromium.launch({ headless: true, executablePath: SHELL, args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch }), p = await c.newPage()
@@ -23,6 +24,7 @@ for (const s of script.split(';').map((s) => s.trim()).filter(Boolean)) {
     else if (k === 'hold') { const [key, t] = a.split(' '); await p.keyboard.down(key); await p.waitForTimeout(+t * 1000); await p.keyboard.up(key) }
     else if (k === 'click') { const [x, y] = a.split(' ').map(Number); await p.mouse.click(x, y) }
     else if (k === 'tap') await p.click(a)
+    else if (k === 'touch') { const [x, y] = a.split(' ').map(Number); await p.touchscreen.tap(x, y) }
     else if (k === 'wheel') await p.mouse.wheel(0, +a)
     else if (k === 'shot') { await p.screenshot({ path: `.cache/shots/${a}.jpg`, type: 'jpeg', quality: 88 }); console.log('shot', a) }
     else if (k === 'x') console.log(await js(`duck.teleport(${+a}, 1), gfx.view.x = ${+a}`))

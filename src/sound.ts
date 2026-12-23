@@ -7,12 +7,14 @@ import { clamp, pick, rnd, url } from './util'
 import { view } from './gfx'
 import type { Sound as Kind } from './phys'
 
-const V = lens as Record<string, number>
+/** A line's length, and when each of its words starts and ends (Tools/audio/kid.py). */
+const V = lens as unknown as Record<string, { d: number; w: [number, number][] }>
 /** Which cuts a noise can be. Tools/audio/sfx.py makes them. */
 const SETS: Record<string, string[]> = {
   quack: ['quack1', 'quack2', 'quack3'], mega: ['mega'], wood: ['wood1', 'wood2', 'wood3'], metal: ['metal1', 'metal2', 'metal3'], plastic: ['plastic1', 'plastic2'], glass: ['glass1', 'glass2'],
   paper: ['paper1', 'paper2'], cardboard: ['cardboard1', 'cardboard2'], soft: ['soft1', 'soft2'], ceramic: ['ceramic1', 'ceramic2'], cookie: ['cookie1', 'cookie2'], tiny: ['tiny1', 'tiny2', 'tiny3'], heavy: ['heavy1', 'heavy2'],
   key: ['key1', 'key2', 'key3', 'key4'], step: ['step1', 'step2'],
+  kid: ['kid1', 'kid2', 'kid3', 'kid4', 'kid5'], whee: ['whee1', 'whee2', 'whee3'], yay: ['yay1', 'yay2', 'yay3'], uhoh: ['uhoh1', 'uhoh2', 'uhoh3'],
 }
 type Voice = { src: AudioBufferSourceNode; gain: GainNode }
 
@@ -24,14 +26,15 @@ class Sound {
   private bufs = new Map<string, AudioBuffer>()
   private last = new Map<string, number>()
   private stuck = 0; private lastT = -1
-  private line: { l: Line; until: number; src?: AudioBufferSourceNode; done?: () => void } | null = null
+  private line: { l: Line; until: number; from: number; at?: number; src?: AudioBufferSourceNode; done?: () => void } | null = null
   private next: { l: Line; until: number; done?: () => void; lost?: () => void } | null = null
   private loops = new Map<string, Voice>()
   music: { name: string; v: Voice } | null = null
   private wanted = ''
   rate = 1
   now = 0
-  onLine: (l: Line | null) => void = () => {}
+  /** The line that starts, and when each word of it is said. */
+  onLine: (l: Line | null, words: [number, number][]) => void = () => {}
   onState: (heard: boolean) => void = () => {}
 
   constructor() {
@@ -98,6 +101,8 @@ class Sound {
     s.onended = () => { s.disconnect(); g.disconnect(); p.disconnect() }
     return s
   }
+  /** The mute button: nobody hears anybody. */
+  gag(on: boolean) { if (this.ctx) this.out.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02) }
   /** A pitched pluck or bell from one recording. */
   note(name: string, semitones: number, x: number, vol = 1) { return this.hit(name, x, vol, Math.pow(2, semitones / 12), 0) }
   async loop(name: string, vol: number, rate = 1) {
@@ -112,8 +117,8 @@ class Sound {
   stop(name: string) { const l = this.loops.get(name); if (!l || !this.ctx) return; this.loops.delete(name); l.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06); l.src.stop(this.ctx.currentTime + 0.4) }
 
   // ——— music
-  async play(name: string) {
-    this.wanted = name
+  async play(name: string, rate = 1) {
+    this.wanted = name; if (this.rate !== rate) this.speed(rate)
     if (!this.heard || this.music?.name === name) return
     const c = this.ctx!, old = this.music
     if (!name) { this.fade(old); this.music = null; return }
@@ -145,20 +150,24 @@ class Sound {
     this.speak(l, o.done)
   }
   get busy() { return (!!this.line && !this.stale(this.line.l)) || !!this.next }
-  hush() { this.next?.lost?.(); this.next = null; if (this.line) { const d = this.line; this.line = null; try { d.src?.stop() } catch { /* already over */ } this.onLine(null) } }
+  hush() { this.next?.lost?.(); this.next = null; if (this.line) { const d = this.line; this.line = null; try { d.src?.stop() } catch { /* already over */ } this.onLine(null, []) } }
   private speak(l: Line, done?: () => void) {
     const old = this.line
     if (old) { old.src && (old.src.onended = null); try { old.src?.stop() } catch { /* already over */ } }
-    const len = V[l.id] ?? 1 + l.text.length * 0.06, me = (this.line = { l, until: this.now + len + 0.25, done } as NonNullable<typeof this.line>)
-    this.onLine(l)
-    if (!this.heard) return
-    const c = this.ctx!
+    const v = V[l.id], len = v?.d ?? 0.6 + l.text.length * 0.06, n = l.text.split(' '), words = v?.w ?? n.map((_, i): [number, number] => [(i / n.length) * len, ((i + 1) / n.length) * len])
+    const me = (this.line = { l, until: this.now + len + 0.2, from: this.now, done } as NonNullable<typeof this.line>), loud = this.heard
+    if (!loud) { this.onLine(l, words); return }
+    const c = this.ctx!; this.onLine(null, []); me.until += 1.5      // the words wait for the voice
     void this.buf('v/' + l.id).then((b) => {
       if (this.line !== me || c !== this.ctx) return
-      const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(); me.src = s; me.until = this.now + b.duration + 0.25
+      const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(); me.src = s; me.at = c.currentTime + (c.outputLatency || 0); me.until = this.now + b.duration + 0.2; this.onLine(l, words)
       this.tunes.gain.setTargetAtTime(0.17, c.currentTime, 0.12)
-    }).catch(() => {})
+    }).catch(() => { if (this.line === me) this.onLine(l, words) })
   }
+  /** Seconds into the line that is being said. */
+  clock() { const l = this.line; return !l ? 0 : l.at !== undefined && this.ctx ? this.ctx.currentTime - l.at : this.now - l.from }
+  /** The small ones all talk at once, and nobody writes it down. */
+  bark(name: string, x: number, vol = 0.5, rate = rnd(1.08, 1.42)) { return this.hit(name, x, vol, rate, 0) }
   /** How open the mouth is, 0–1. */
   private wave = new Uint8Array(512)
   level() {
@@ -171,7 +180,7 @@ class Sound {
   }
   tick(dt: number) {
     this.now += dt
-    if (this.line && this.now > this.line.until) { const d = this.line.done; this.line = null; this.onLine(null); this.ctx && this.tunes?.gain.setTargetAtTime(0.34, this.ctx.currentTime, 0.4); d?.() }
+    if (this.line && this.now > this.line.until) { const d = this.line.done; this.line = null; this.onLine(null, []); this.ctx && this.tunes?.gain.setTargetAtTime(0.34, this.ctx.currentTime, 0.4); d?.() }
     if (!this.line && this.next) { const n = this.next; this.next = null; if (this.now <= n.until) this.speak(n.l, n.done); else n.lost?.() }
     // a context that says it runs while its clock stands still is dead
     if (this.ctx && this.on && !document.hidden) { if (this.ctx.currentTime === this.lastT) this.stuck += dt; else this.stuck = 0; this.lastT = this.ctx.currentTime }

@@ -14,7 +14,6 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | gong | [Gong.wav by cdiupe](https://freesound.org/s/112507/) | cdiupe |
 | clap | [Aplause - short burst.wav by soundmary](https://freesound.org/s/117592/) | soundmary |
 | soft2 | [Dropping Bag on Floor.aif by ftpalad](https://freesound.org/s/119906/) | ftpalad |
-| crickets | [crickets by FreethinkerAnon](https://freesound.org/s/129678/) | FreethinkerAnon |
 | pages | [Page Turn by davidbain](https://freesound.org/s/136778/) | davidbain |
 | rocket | [tiny_rocket.wav by j1987](https://freesound.org/s/140726/) | j1987 |
 | plastic2 | [Cup Drop by davdud101](https://freesound.org/s/150501/) | davdud101 |
@@ -28,7 +27,6 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | clunk | [latch_box_office.wav by estupe](https://freesound.org/s/186362/) | estupe |
 | step2 | [Rubber Shoe Squeak.wav by baidonovan](https://freesound.org/s/187343/) | baidonovan |
 | plastic1 | [phonedrop.mp3 by Gear-Richie](https://freesound.org/s/197472/) | Gear-Richie |
-| ching | [Cash Register Purchase by Zott820](https://freesound.org/s/209578/) | Zott820 |
 | mega, heavy1, stamp | [thud.wav by OtisJames](https://freesound.org/s/215162/) | OtisJames |
 | button | [Button 02.wav by JarredGibb](https://freesound.org/s/219479/) | JarredGibb |
 | tiny1 | [marble drop by D.S.G.](https://freesound.org/s/240313/) | D.S.G. |
@@ -39,13 +37,10 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | snap | [Mouse Trap by ThePriest909](https://freesound.org/s/278151/) | ThePriest909 |
 | spill | [Small Water Spill by Braleven](https://freesound.org/s/319418/) | Braleven |
 | squeal | [Balloon Expels Air by Terry93D](https://freesound.org/s/329946/) | Terry93D |
-| ring | [Telephone Ring (old German W48) by meisterleise](https://freesound.org/s/332073/) | meisterleise |
 | smash | [Glass Shattering and Falling by 221Beimesche](https://freesound.org/s/336425/) | 221Beimesche |
 | foil1 | [tinfoil 02.wav by Anthousai](https://freesound.org/s/337522/) | Anthousai |
 | cardboard2 | [drop06.wav by newagesoup](https://freesound.org/s/339364/) | newagesoup |
-| lid | [Glass_Lid_002.wav by Brokenphono](https://freesound.org/s/344397/) | Brokenphono |
 | printer | [epson receipt printer7 by azumarill](https://freesound.org/s/345057/) | azumarill |
-| pearls | [Beads Falling Onto Wood.wav by juliansmart](https://freesound.org/s/345511/) | juliansmart |
 | quack1 | [rubber duck -CsG-.wav by csaszi](https://freesound.org/s/350917/) | csaszi |
 | chime | [gockenspiel_A.aif by joseph.larralde](https://freesound.org/s/352493/) | joseph.larralde |
 | paper1 | [Paper Rustle by BenjaminNelan](https://freesound.org/s/353125/) | BenjaminNelan |
@@ -56,7 +51,6 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | paper2 | [Page Turn 01 by LilMati](https://freesound.org/s/397548/) | LilMati |
 | quack2, mega | [Rubber-Duck_Squeezes.wav by LamaMakesMusic](https://freesound.org/s/403507/) | LamaMakesMusic |
 | glass2 | [Empty Beer Bottles Clinking, Clanking.wav by Fugeni](https://freesound.org/s/416288/) | Fugeni |
-| bubbles | [Bubbling by pillwave](https://freesound.org/s/423959/) | pillwave |
 | ding | [ding.wav by Dr. Macak](https://freesound.org/s/434627/) | Dr. Macak |
 | ceramic2 | [30-tirando-platos.wav by Danielajq](https://freesound.org/s/441601/) | Danielajq |
 | rub | [5 Tallando madera.wav by checholio](https://freesound.org/s/443543/) | checholio |
@@ -65,7 +59,6 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | cookie2 | [branch breaking forest twig snap crunch.wav by kyles](https://freesound.org/s/452570/) | kyles |
 | splash | [Water_Spill.wav by Galbenshire](https://freesound.org/s/464577/) | Galbenshire |
 | dominoes | [YVONNE Dominoes.wav by gutiyvon](https://freesound.org/s/465579/) | gutiyvon |
-| hangup | [Phone Hangup.wav by ThunderQuads](https://freesound.org/s/467200/) | ThunderQuads |
 | step1 | [Squeaky Toy #1 by Breviceps](https://freesound.org/s/468443/) | Breviceps |
 | heavy2, stamp | [traditional stamp.wav by I.fekry](https://freesound.org/s/470710/) | I.fekry |
 | static | [Sixties TV Static by f-r-a-g-i-l-e](https://freesound.org/s/478760/) | f-r-a-g-i-l-e |
@@ -73,12 +66,10 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | inflate | [Globo inflandose by JuanLasso](https://freesound.org/s/491734/) | JuanLasso |
 | lamp | [Light Switch 1 by Crinkem](https://freesound.org/s/496330/) | Crinkem |
 | whoosh | [Clean fast Swoosh.aiff by Danjocross](https://freesound.org/s/507466/) | Danjocross |
-| vibrate | [phone vibrate.wav by lartti](https://freesound.org/s/529979/) | lartti |
 | zap | [Electricity.wav by danielpodlovics](https://freesound.org/s/530356/) | danielpodlovics |
 | squeak | [Rat.ogg by egomassive](https://freesound.org/s/536753/) | egomassive |
 | boing | [Boing 2 by magnuswaker](https://freesound.org/s/540790/) | magnuswaker |
 | heart | [Heartbeat (Dumpf-Dumpf) by magnuswaker](https://freesound.org/s/540985/) | magnuswaker |
-| aww | [awwwww.mp3 by WhisperPotato](https://freesound.org/s/547589/) | WhisperPotato |
 | spark | [Electricity Sound by NachtmahrTV](https://freesound.org/s/556717/) | NachtmahrTV |
 | crunch | [BoxCrunch-01.wav by ravenrio](https://freesound.org/s/563736/) | ravenrio |
 | click | [Flicking a Switch by njjjjjjjjjjjjjjjjjjjjjjjj](https://freesound.org/s/566176/) | njjjjjjjjjjjjjjjjjjjjjjjj |
@@ -103,7 +94,6 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 | soft1 | [Pillow Flump by trinitrotoluenedev](https://freesound.org/s/728541/) | trinitrotoluenedev |
 | key4 | [Spacebar SFX 2 by NotSpideeyDev](https://freesound.org/s/734201/) | NotSpideeyDev |
 | wood2 | [SingleKnock_Wood by NoisyRedFox](https://freesound.org/s/742356/) | NoisyRedFox |
-| type | [Toy Electronic Typewriter Key Press 3 by sprinkleCipher](https://freesound.org/s/752747/) | sprinkleCipher |
 | key3 | [Keyboard_Tactile_8 by StavSounds](https://freesound.org/s/766639/) | StavSounds |
 | mega | [goose honk by jahjahjahjah](https://freesound.org/s/805297/) | jahjahjahjah |
 | pluck | [GUZHENG - instrument- Single Note - Sound by nanliu_music](https://freesound.org/s/847157/) | nanliu_music |
@@ -111,4 +101,4 @@ Every noise is cut from a recording on [Freesound](https://freesound.org) releas
 
 **Music:** made for this page with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), running on a laptop: `Tools/audio/music.py`.
 
-**Voices:** made with ElevenLabs from the script in `src/script.ts`: `Tools/audio/voices.py`. The duck is not a real person. Neither is David's mother, in this recording.
+**Voices:** one kid who doesn't exist, spoken by [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) on the same laptop from the script in `src/script.ts`: `Tools/audio/kid.py`. No real child was recorded or copied.

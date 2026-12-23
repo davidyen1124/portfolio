@@ -1,4 +1,4 @@
-// Everything on the shelf is a Thing: a model, a body, a price. Things sleep until something hits them.
+// Everything on the shelf is a Thing: a model and a body. Things sleep until something hits them.
 import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d'
 import * as glue from '@dimforge/rapier3d/rapier_wasm3d_bg.js'
@@ -8,12 +8,18 @@ import { clamp, rad, rnd } from './util'
 
 export { RAPIER }
 export let world: RAPIER.World
-export const G = -42
+/** Which way is down, and how hard. Rooms and the chaos turn it. */
+export const grav = { y: -42 }
+export function gravity(y: number) { grav.y = y; world.gravity = { x: 0, y, z: 0 } as RAPIER.World['gravity']; if (y > -30) for (const t of things) if (!t.away && t.body?.isEnabled() && t.body.isDynamic()) t.body.wakeUp() }
+/** Collision groups: the big duck walks through small stuff (it shoves it aside itself), everything else meets everything. */
+export const BIG = 0x0001_ffff, SMALL = 0x0002_fffb, DUCK = 0x0004_fffd
+/** Everything that comes by the dozen (baby ducks, users, cards of the day) joins in when something explodes. */
+export const crowds = new Set<{ blast: (x: number, y: number, z: number, r: number, power: number) => void }>()
 export async function initPhysics() {
   const deps = { './rapier_wasm3d_bg.js': glue as WebAssembly.ModuleImports }
   const { instance } = await WebAssembly.instantiateStreaming(fetch(wasm), deps).catch(async () => WebAssembly.instantiate(await (await fetch(wasm)).arrayBuffer(), deps))      // a host that calls it something else
   glue.__wbg_set_wasm(instance.exports)
-  world = new RAPIER.World({ x: 0, y: G, z: 0 })
+  world = new RAPIER.World({ x: 0, y: grav.y, z: 0 })
   world.timestep = 1 / 60
   world.integrationParameters.lengthUnit = 1
 }
@@ -29,8 +35,6 @@ export interface Opts {
   /** Duck = 1. */
   mass?: number
   kind?: 'dynamic' | 'fixed' | 'moved' | 'none'
-  price?: number
-  label?: string
   sound?: Sound
   bounce?: number
   slip?: number
@@ -41,9 +45,9 @@ export interface Opts {
 }
 const v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler()
 const box = new THREE.Box3()
-/** What the game does when a thing breaks, bumps or leaves the shelf. */
+/** What the game does when a thing bumps into another. */
 export const events = {
-  damage: (_t: Thing) => {}, bump: (_t: Thing, _speed: number) => {}, gone: (_t: Thing) => {},
+  bump: (_t: Thing, _speed: number) => {},
 }
 
 export class Thing {
@@ -55,8 +59,6 @@ export class Thing {
   home = { p: new THREE.Vector3(), q: new THREE.Quaternion() }
   mass: number
   sound: Sound
-  price: number
-  label: string
   room: string
   opts: Opts
   broken = false
@@ -66,8 +68,10 @@ export class Thing {
   onLand: ((speed: number) => void) | null = null
   onStand: (() => void) | null = null
   onQuack: ((power: number, d: number) => boolean | void) | null = null
-  /** Can't be shoved or priced: it is part of a mechanism. */
+  /** Can't be shoved: it is part of a mechanism. */
   solid = false
+  /** The duck has been here. */
+  userTouched = false
   a = { p: new THREE.Vector3(), q: new THREE.Quaternion() }
   b = { p: new THREE.Vector3(), q: new THREE.Quaternion() }
   vel = new THREE.Vector3()
@@ -83,7 +87,7 @@ export class Thing {
     g.userData.thing = this
     for (const c of g.children) this.parts[c.name] = c
     g.traverse((c) => { if (c.name && !/_mesh$/.test(c.name)) this.parts[c.name] ??= c })
-    this.mass = o.mass ?? 1; this.price = o.price ?? 0; this.label = o.label ?? name; this.sound = o.sound ?? 'wood'
+    this.mass = o.mass ?? 1; this.sound = o.sound ?? 'wood'
     this.home.p.copy(g.position); this.home.q.copy(g.quaternion)
     // its own size, untransformed
     const p = g.position.clone(), r = g.quaternion.clone()
@@ -112,7 +116,7 @@ export class Thing {
       const pts = points(this.group), c = RAPIER.ColliderDesc.convexHull(pts)
       list.push(c ?? RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z).setTranslation(m.x, m.y, m.z))
     } else list.push(RAPIER.ColliderDesc.cuboid(Math.max(h.x, 0.015), Math.max(h.y, 0.015), Math.max(h.z, 0.015)).setTranslation(m.x, m.y, m.z))
-    for (const c of list) { c.setMass(this.mass / list.length).setFriction(o.slip ?? 0.6).setRestitution(o.bounce ?? 0.12); world.createCollider(c, this.body!) }
+    for (const c of list) { c.setMass(this.mass / list.length).setFriction(o.slip ?? 0.6).setRestitution(o.bounce ?? 0.12).setCollisionGroups(BIG); world.createCollider(c, this.body!) }
   }
 
   get pos() { return this.b.p }
@@ -155,6 +159,14 @@ export class Thing {
   pin() { this.body?.setBodyType(RAPIER.RigidBodyType.Fixed, false); this.pinned = true; return this }
   loose(x = 0, y = 0, z = 0, spin = 1) { if (this.pinned && this.body) { this.pinned = false; this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true) } if (x || y || z) this.kick(x, y, z, spin) }
   pinned = false
+  /** Bolted down, but it still shakes when something hits it. */
+  private jig = 0; private jigT = 0
+  jiggle(v = 1) { if (this.body?.isDynamic() || this.body?.isKinematic()) return; this.jig = Math.min(1.2, this.jig * 0.4 + v); this.jigT = 0; shaking.add(this) }
+  shake(dt: number) {
+    this.jigT += dt; this.jig *= Math.exp(-4.5 * dt)
+    if (this.jig < 0.02 || this.body?.isDynamic()) { shaking.delete(this); if (!this.body?.isDynamic()) this.group.quaternion.copy(this.b.q); return }
+    this.group.quaternion.copy(this.b.q).multiply(q.setFromEuler(e.set(Math.sin(this.jigT * 31) * 0.05 * this.jig, 0, Math.sin(this.jigT * 38) * 0.075 * this.jig)))
+  }
   /** Pinned again after a tidy. */
   keep = false
   free() { if (this.body) world.removeRigidBody(this.body); this.body = null; scene.remove(this.group) }
@@ -189,7 +201,8 @@ function points(g: THREE.Group) {
 }
 
 export const things = new Set<Thing>()
-/** Something the world is built of: never moves, never priced. */
+const shaking = new Set<Thing>()
+/** Something the world is built of: never moves. */
 export function solid(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, friction = 0.7) {
   const b = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
   world.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2).setFriction(friction), b)
@@ -213,18 +226,19 @@ export function step(dt: number, each: (h: number) => void) {
       const b = t.body!, p = b.translation(), r = b.rotation(), l = b.linvel()
       t.b.p.set(p.x, p.y, p.z); t.b.q.set(r.x, r.y, r.z, r.w)
       if (!b.isDynamic()) continue
-      before.set(l.x - t.vel.x, l.y - t.vel.y - G / 60, l.z - t.vel.z)
+      before.set(l.x - t.vel.x, l.y - t.vel.y - grav.y / 60, l.z - t.vel.z)
       const d = before.length()
       if (d > 2.2 && clock.t - t.lastBump > 0.09) { t.lastBump = clock.t; events.bump(t, d) }
       if (!t.broken && !t.solid) {
         up.set(0, 1, 0).applyQuaternion(t.b.q)
         const u0 = v.set(0, 1, 0).applyQuaternion(t.home.q)
-        if (t.b.p.distanceToSquared(t.home.p) > 0.2 || up.dot(u0) < 0.88) { t.broken = true; events.damage(t) }
+        if (t.b.p.distanceToSquared(t.home.p) > 0.2 || up.dot(u0) < 0.88) t.broken = true
       }
-      if (p.y < FLOOR) { t.hide(); events.gone(t) }
+      if (p.y < FLOOR || p.y > 40) t.hide()
     }
   }
   const k = clamp(acc * 60)
+  for (const t of shaking) t.shake(dt)
   for (const t of things) {
     if (!t.awake || t.away) continue
     t.group.position.lerpVectors(t.a.p, t.b.p, k); t.group.quaternion.slerpQuaternions(t.a.q, t.b.q, k)
@@ -234,13 +248,14 @@ export function step(dt: number, each: (h: number) => void) {
 
 /** A push on everything near a point: the quack, the gong, the cannon. */
 export function blast(x: number, y: number, z: number, r: number, power: number, skip?: Thing, dumb = false) {
+  for (const c of crowds) c.blast(x, y, z, r, power)
   for (const t of things) {
     if (t === skip || t.away || !t.body?.isEnabled()) continue
     const c = v.copy(t.mid).applyQuaternion(t.b.q).add(t.b.p), dx = c.x - x, dy = c.y - y, dz = c.z - z
     const reach = Math.max(0, Math.hypot(dx, dy, dz) - Math.max(t.half.x, t.half.z) * 0.7)
     if (reach > r) continue
     const f = power * (1 - reach / r)
-    if ((!dumb && t.onQuack?.(f, reach) === false) || !t.body?.isDynamic()) continue
+    if ((!dumb && t.onQuack?.(f, reach) === false) || !t.body?.isDynamic()) { t.jiggle(f / 12); continue }
     const l = Math.hypot(dx, dz) || 1, w = f / Math.pow(Math.max(t.mass, 0.25), 0.45)
     t.kick((dx / l) * w, w * 0.62, (dz / l) * w * 0.55 + rnd(0, 0.25) * w, 0.9)
   }

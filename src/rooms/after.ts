@@ -1,9 +1,10 @@
-// After hours: ten things he built because nobody stopped him. Three rooms, spotlights, no supervision.
+// After hours: ten things he made at night, for fun. All of them are real and can be opened from here.
 import * as THREE from 'three'
 import { Room } from '../stage'
-import { after, charge, fact, once, tween } from '../game'
+import { after, fact, once } from '../game'
 import { blast, type Thing } from '../phys'
 import { duck } from '../duck'
+import { babies } from '../babies'
 import { sound } from '../sound'
 import { F, cover, paper, pic, print, text, wrap, type Print } from '../prints'
 import { meshes, plain, view } from '../gfx'
@@ -12,14 +13,14 @@ import { burst, puff, smoke, sparks } from '../fx'
 import { clamp, ease, lerp, pick, rad, rnd, smooth } from '../util'
 
 const Q = new THREE.Quaternion(), E = new THREE.Euler()
-abstract class Night extends Room { music = 'after' }
+abstract class Night extends Room { music = 'after'; title: [string, string] = ['After hours', 'just for fun'] }
 
 // ——— the train that has just left, the televisions, the gong
 const ORGANS: [string, number, number, number, number][] = [['brain', 18.35, 0, 0.62, 1], ['eye', 20.75, 0, 0.5, -1], ['heart', 18.4, 0, 0, 1], ['lungs', 20.8, 0, 0, -1]]
 export class After1 extends Night {
-  models = ['loco', 'car', 'track', 'tube', 'gong', 'trashbag', 'cat', 'crate']
+  models = ['loco', 'car', 'track', 'tube', 'gong', 'cat', 'crate']
   noises = ['rails', 'horn', 'static', 'heart', 'click', 'gong', 'hum', 'whoosh2']
-  label: [string, string] = ['AFTER HOURS', 'nobody stopped him']
+  label: [string, string] = ['AFTER HOURS', 'just for fun']
   lines = ['after', 'organ', 'train', 'gong']
   spots: [number, number, string][] = [[3.2, 3, 'after']]
   real: [number, number, string][] = [[10, 6, 'train'], [19, 3, 'organ'], [26, 3, 'gong']]
@@ -29,26 +30,25 @@ export class After1 extends Night {
 
   async build() {
     for (let i = 0; i < 9; i++) this.prop('track', i * 2 - 0.4, 0, -2.3)
-    ;['loco', 'car', 'car'].forEach((n, i) => { const t = this.put(n, { at: [12.6 - i * 5.36, 0.28, -2.3], turn: i ? 0 : 180, kind: 'moved', mass: 9, label: 'Train', sound: 'metal' }); t.solid = true; this.cars.push(t); t.onPoke = () => { this.leave(); return true } })
+    ;['loco', 'car', 'car'].forEach((n, i) => { const t = this.put(n, { at: [12.6 - i * 5.36, 0.28, -2.3], turn: i ? 0 : 180, kind: 'moved', mass: 9, sound: 'metal' }); t.solid = true; this.cars.push(t); t.onPoke = () => { this.leave(); return true } })
     // the loco leads into the tunnel, so it stands at the left
     this.cars.forEach((t, i) => { t.home.p.x = this.x0 + 3.1 + i * 5.36; t.place(t.home.p.x, 0.28, -2.3, t.home.q) })
     this.board = print(700, 250); this.drawBoard('NEXT TRAIN', 'now')
-    this.sign(3.6, 1.28, 0.16, this.board.tex, { at: [15.6, 0, -3.9], mass: 2, price: 140, label: 'Departure board', sound: 'metal' }, 1)
+    this.sign(3.6, 1.28, 0.16, this.board.tex, { at: [15.6, 0, -3.9], mass: 2, sound: 'metal' }, 1)
 
     // a body made of televisions
     for (const [name, x, , up, turn] of ORGANS) {
       const y = up ? 1.98 : 0
-      const t = this.put('tube', { at: [x, y, -2.5 - (up ? 0 : 0.1)], scale: 0.62, turn: turn * 5, mass: 3, price: 130, label: `Television, ${name}`, sound: 'glass' }); t.pin(); t.keep = true
+      const t = this.put('tube', { at: [x, y, -2.5 - (up ? 0 : 0.1)], scale: 0.62, turn: turn * 5, mass: 3, sound: 'glass' }); t.pin(); t.keep = true
       const o = { p: print(384, 300), name, t, snow: 0, beat: 0, img: undefined as HTMLImageElement | undefined }; this.tubes.push(o); this.face(t, 'screen', o.p, 1.2)
       t.onPoke = () => { this.zap(o); return true }; t.onQuack = (f) => { this.zap(o); if (f > 9) t.loose(rnd(-1, 1), 1, 3); return f > 9 }
       void pic('organ-' + name).then((i) => { o.img = i; this.drawTube(o) })
     }
 
-    this.gong = this.put('gong', { at: [26.0, 0, -0.75], kind: 'fixed', mass: 9, sound: 'metal', label: 'Gong', shape: { boxes: [[0, 1.9, 0, 1.3, 1.9, 0.22]] } }); this.gong.solid = true
+    this.gong = this.put('gong', { at: [26.0, 0, -0.75], kind: 'fixed', mass: 9, sound: 'metal', shape: { boxes: [[0, 1.9, 0, 1.3, 1.9, 0.22]] } }); this.gong.solid = true
     const hit = () => this.strike(); this.gong.onPoke = () => { hit(); return true }; this.gong.onQuack = (f) => { if (f > 2 && f < 90) hit(); return false }
-    this.put('trashbag', { at: [23.2, 0, -3.4], mass: 1.2, price: 0, label: 'Bag of old ideas', sound: 'soft', shape: 'hull' })
-    this.put('cat', { at: [28.4, 0, -3.3], turn: -24, mass: 4, price: 48, label: 'Concrete cat', sound: 'ceramic', shape: 'hull' })
-    this.put('crate', { at: [13.6, 0, 1.45], turn: 12, scale: 0.62, mass: 0.8, price: 9, label: 'Crate', sound: 'plastic' })
+    this.put('cat', { at: [28.4, 0, -3.3], turn: -24, mass: 4, sound: 'ceramic', shape: 'hull' })
+    this.put('crate', { at: [13.6, 0, 1.45], turn: 12, scale: 0.62, mass: 0.8, sound: 'plastic' })
   }
   private drawBoard(a: string, b: string) {
     this.board.draw((g, w, h) => { g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) { g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(0, y, w, 2) } text(g, a, 34, 86, 54, { font: F.type, color: '#ffb03a' }); text(g, b, 34, 196, 96, { font: F.type, color: '#ffb03a', max: w - 60 }) })
@@ -60,7 +60,7 @@ export class After1 extends Night {
   private strike() {
     if (this.rung > 0) return
     this.rung = 2.2; this.swingV = 7; sound.hit('gong', this.gong.x, 1.5); view.shake = 0.34; fact('gong')
-    blast(this.gong.x, 1.8, -0.5, 15, 13, this.gong); duck.launch(-6, 13); puff(this.gong.x, 1.8, 0, 16, 0.8, '#d8b36a', 7, 0.2); after(1.5, () => once('gong', { urgent: true }))
+    blast(this.gong.x, 1.8, -0.5, 15, 13, this.gong); view.punch = 0.08; babies.burst(3, this.gong.x, 2, 0, 14); duck.launch(-6, 13); puff(this.gong.x, 1.8, 0, 16, 0.8, '#d8b36a', 7, 0.2); after(1.5, () => once('gong', { urgent: true }))
   }
   private zap(o: { snow: number }) { o.snow = 0.5; sound.hit('static', this.x0 + 19, 0.7) }
   private drawTube(o: { p: Print; name: string; img?: HTMLImageElement; snow: number }) {
@@ -98,10 +98,10 @@ export class After1 extends Night {
 // ——— the vegetables, the beaver, the neck
 const BAND: [string, number, number, number][] = [['avocado', -1.6, 1.0, 0], ['onion', -0.5, 1.02, 0.5], ['sweetpotato', 0.55, 1.0, 0.25], ['lemon', 1.6, 1.0, 0.75]]
 export class After2 extends Night {
-  models = ['woodcrate', 'avocado', 'onion', 'sweetpotato', 'lemon', 'button', 'beaver', 'bust', 'crate', 'bulb']
+  models = ['woodcrate', 'avocado', 'onion', 'sweetpotato', 'lemon', 'button', 'beaver', 'bust', 'crate']
   noises = ['button', 'cheer', 'party', 'squeak', 'boing', 'pop', 'creak', 'spring', 'plastic']
-  label: [string, string] = ['LIVE TONIGHT', 'no refunds']
-  lines = ['band', 'beaver', 'corner', 'neck']
+  label: [string, string] = ['AFTER HOURS', 'live tonight']
+  lines = ['goodchoice', 'beaver', 'corner', 'neck']
   spots: [number, number, string][] = [[17.0, 2.6, 'beaver']]
   real: [number, number, string][] = [[9.2, 3.8, 'goodchoice'], [17, 3.4, 'beaver'], [25.4, 3.6, 'neck']]
   private band: { t: Thing; mouth: THREE.Mesh; ph: number }[] = []; private playing = false; private set = 0
@@ -109,15 +109,15 @@ export class After2 extends Night {
   private neck = { v: { value: 0 } }; private head = 0; private long = false
 
   build() {
-    this.put('woodcrate', { at: [9.2, 0, -2.6], kind: 'fixed', mass: 9, sound: 'wood', label: 'Stage' }).solid = true
+    this.put('woodcrate', { at: [9.2, 0, -2.6], kind: 'fixed', mass: 9, sound: 'wood',  }).solid = true
     for (const [n, x, , ph] of BAND) {
-      const t = this.put(n, { at: [9.2 + x, 1.8, -2.4], mass: 0.6, price: 2, label: 'Musician', sound: 'soft', shape: 'hull', slip: 0.9, blob: false })
+      const t = this.put(n, { at: [9.2 + x, 1.8, -2.4], mass: 0.6, sound: 'soft', shape: 'hull', slip: 0.9, blob: false })
       // a mouth, painted on, that opens on the beat
       const g = new THREE.CircleGeometry(0.17, 20), m = new THREE.Mesh(g, plain(this.id, { color: '#3a0f12', roughness: 0.4 })); m.position.set(0, t.half.y * 0.92, t.half.z * (n === 'avocado' ? 0.98 : 0.99) + 0.01); m.scale.y = 0.12; t.group.add(m)
       for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), plain(this.id, { color: '#120c08', roughness: 0.1 })); e.position.set(s * 0.2, t.half.y * 1.28, t.half.z * 0.93); t.group.add(e) }
       t.body!.setAngularDamping(7); this.band.push({ t, mouth: m, ph })
     }
-    button(this, 6.0, 0, '#1f6fe0', 'DO NOT', () => this.start())
+    button(this, 6.0, 0, '#1f6fe0', 'SING', () => this.start())
 
     this.beaver = this.prop('beaver', 17, 4, -4.0); this.beaver.scale.setScalar(0.78)
     this.beaver.traverse((o) => {
@@ -127,9 +127,9 @@ export class After2 extends Night {
       m.onBeforeCompile = (sh) => { sh.uniforms.uDye = this.dye; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDye;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * .5;')      // the only one here with its own spotlight
         .replace('#include <map_fragment>', '#include <map_fragment>\nfloat hi = max(diffuseColor.r, diffuseColor.b), lo = diffuseColor.g; diffuseColor.rgb = mix(diffuseColor.rgb, uDye * hi * 1.15, smoothstep(.25, .5, (hi - lo) / max(hi, .01)) * step(diffuseColor.g, diffuseColor.b));') }
     })
-    this.put('bust', { at: [25.4, 0, -1.9], turn: -8, mass: 12, price: 1900, label: 'Bust', sound: 'heavy', shape: 'cyl' }); const bust = this.things.at(-1)!; bust.solid = true; bust.pin()
+    this.put('bust', { at: [25.4, 0, -1.9], turn: -8, mass: 12, sound: 'heavy', shape: 'cyl' }); const bust = this.things.at(-1)!; bust.solid = true; bust.pin()
     bust.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = this.stretch((m.material as THREE.MeshStandardMaterial).clone()); m.customDepthMaterial = this.stretch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); m.frustumCulled = false } })
-    this.put('crate', { at: [13.4, 0, -3.6], turn: 20, scale: 0.8, mass: 1, price: 9, label: 'Crate', sound: 'plastic' })
+    this.put('crate', { at: [13.4, 0, -3.6], turn: 20, scale: 0.8, mass: 1, sound: 'plastic' })
   }
   /** Everything above the collar goes up by as much neck as it takes. */
   private stretch<T extends THREE.Material>(m: T): T {
@@ -148,7 +148,7 @@ export class After2 extends Night {
   }
   private start() {
     if (this.playing) { return }
-    this.playing = true; this.set = 24; void sound.play('hoedown'); sound.hit('cheer', this.x0 + 9, 0.7); fact('goodchoice'); after(2.6, () => once('band', { wait: 8 }))
+    this.playing = true; this.set = 24; babies.dance = 24; void sound.play('hoedown'); sound.hit('cheer', this.x0 + 9, 0.7); fact('goodchoice'); after(2.6, () => once('goodchoice', { wait: 8 }))
   }
   private beat = 0
   tick(h: number) {
@@ -186,13 +186,12 @@ export class After2 extends Night {
 }
 
 // ——— the cookie, the mushroom, the rockets, the pebble, the pile
-const FORTUNES = ['You will hire a man with a loud duck.', 'It works on his machine.', 'A big thing will soon be small.', 'You will read a résumé by accident.', 'The bug was there the whole time.']
+const FORTUNES = ['You will meet a very fast website.', 'You will hire a man with a duck.', 'A big thing will soon be small.', 'You will click it again.', 'Quack.']
 export class After3 extends Night {
-  models = ['penpot', 'fortune', 'enoki', 'rocket', 'painter', 'easel', 'floppy', 'track', 'notebook']
+  models = ['penpot', 'fortune', 'enoki', 'rocket', 'painter', 'easel', 'floppy']
   noises = ['crack', 'whoosh', 'splash', 'fuse', 'rocket', 'boom', 'boom2', 'rub', 'dominoes', 'plastic', 'paper', 'heavy']
-  label: [string, string] = ['STILL AFTER HOURS', 'he should sleep']
-  lines = ['fortune', 'enoki', 'rocket', 'pebble', 'pile']
-  spots: [number, number, string][] = [[22.0, 1.5, 'pile']]
+  label: [string, string] = ['AFTER HOURS', 'still going']
+  lines = ['fortune', 'enoki', 'fireworks', 'pebbling', 'pile']
   real: [number, number, string][] = [[3.4, 2.6, 'fortune'], [8.2, 2, 'enoki'], [12.6, 2.4, 'fireworks'], [19, 3.4, 'pebbling']]
   private cookie!: Thing; private slip!: THREE.Mesh; private slipP!: Print; private up = 0; private opened = 0
   private enoki!: Thing; private trip = 0
@@ -201,32 +200,32 @@ export class After3 extends Night {
   private disks: Thing[] = []; private fell = false
 
   async build() {
-    this.cookie = this.put('fortune', { at: [3.4, 0, 0], kind: 'fixed', mass: 2, sound: 'cookie', label: 'Fortune cookie', shape: { boxes: [[0, 0.52, 0, 0.7, 0.52, 0.55]] } }); this.cookie.solid = true
+    this.cookie = this.put('fortune', { at: [3.4, 0, 0], kind: 'fixed', mass: 2, sound: 'cookie', shape: { boxes: [[0, 0.52, 0, 0.7, 0.52, 0.55]] } }); this.cookie.solid = true
     this.slipP = print(760, 190); this.slip = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85, 12, 1), plain(this.id, { map: this.slipP.tex, side: THREE.DoubleSide, roughness: 0.8 })); this.slip.visible = false; this.slip.castShadow = true; this.extra.add(this.slip)
     const uv = this.slip.geometry.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
     const open = () => {
       if (this.up > 0 && this.up < 5) return
       this.up = 0.01; const s = FORTUNES[this.opened++ % FORTUNES.length]; sound.hit('crack', this.cookie.x); sound.hit('paper', this.cookie.x); puff(this.cookie.x, 0.6, 0.4, 6, 0.3, '#e0b070', 2.4, 0.6); burst(this.cookie.x, 0.7, 0.4, 12, 4, ['#d99a4e', '#b97a35'], 0.5, 0.1, -22)
       this.slipP.draw((g, w, h) => { paper(g, w, h, '#fffaf0', 0.1); g.font = `400 54px ${F.serif}`; g.fillStyle = '#b3261e'; g.textAlign = 'center'; const two = g.measureText(s).width > w - 60; wrap(g, s, w / 2, two ? 80 : 112, w - 60, 62) })
-      this.slip.visible = true; fact('fortune'); if (this.opened === 1) after(0.5, () => once('fortune', { wait: 5 }))
+      this.slip.visible = true; fact('fortune'); babies.burst(2, this.cookie.x, 1, 0.3, 10); if (this.opened === 1) after(0.5, () => once('fortune', { wait: 5 }))
     }
     this.cookie.onLand = open; this.cookie.onTouch = () => { if (!this.opened) open() }; this.cookie.onPoke = () => { open(); return true }
 
-    this.enoki = this.put('enoki', { at: [8.2, 0, 0], kind: 'moved', mass: 0.8, sound: 'soft', label: 'Enoki', shape: 'cyl' }); this.enoki.solid = true
+    this.enoki = this.put('enoki', { at: [8.2, 0, 0], kind: 'moved', mass: 0.8, sound: 'soft', shape: 'cyl' }); this.enoki.solid = true
     this.face(this.enoki, 'print', print(260, 160, (g, w, h) => { paper(g, w, h, '#f2e6c9', 0.4); text(g, 'See you', w / 2, 70, 50, { font: F.serif, italic: true, weight: 400, align: 'center' }); text(g, 'tomorrow', w / 2, 124, 50, { font: F.serif, italic: true, weight: 400, align: 'center' }) }))
     const bye = () => { if (this.trip) return; this.trip = 0.001; sound.hit('whoosh', this.enoki.x); fact('enoki'); after(0.4, () => once('enoki', { wait: 5 })) }
     this.enoki.onTouch = bye; this.enoki.onLand = bye; this.enoki.onPoke = () => { bye(); return true }
 
     for (let i = 0; i < 5; i++) {
       const X = 11.2 + i * 1.12, Z = -1.3 - (i % 2) * 0.5; this.prop('penpot', X, 0, Z, i * 50, 0.8)
-      const t = this.put('rocket', { at: [X, 0.1, Z], turn: i * 70, mass: 0.6, price: 6, label: 'Rocket', sound: 'cardboard', shape: 'cyl' }); t.pin(); t.solid = true
+      const t = this.put('rocket', { at: [X, 0.1, Z], turn: i * 70, mass: 0.6, sound: 'cardboard', shape: 'cyl' }); t.pin(); t.solid = true
       const r = { t, fuse: 0, fly: 0, vx: 0 }; this.rockets.push(r)
       const go = () => { if (!r.fuse && !r.fly) { r.fuse = 0.5 + Math.random() * 0.3; sound.hit('fuse', t.x, 0.6) } return true }
       t.onPoke = go; t.onQuack = (f) => { if (f > 1.5) go(); return false }
     }
 
-    this.painter = this.put('painter', { at: [20.6, 0, -1.7], turn: -34, mass: 3, price: 0, label: 'Painter', sound: 'ceramic', shape: 'hull' }); this.painter.solid = true; this.painter.pin()
-    const easel = this.put('easel', { at: [18.4, 0, -2.2], turn: 14, scale: 1.25, mass: 3, price: 0, label: 'Easel', sound: 'wood', shape: 'hull' }); easel.pin(); easel.solid = true
+    this.painter = this.put('painter', { at: [20.6, 0, -1.7], turn: -34, mass: 3, sound: 'ceramic', shape: 'hull' }); this.painter.solid = true; this.painter.pin()
+    const easel = this.put('easel', { at: [18.4, 0, -2.2], turn: 14, scale: 1.25, mass: 3, sound: 'wood', shape: 'hull' }); easel.pin(); easel.solid = true
     this.canvas = print(680, 520, (g, w, h) => { g.fillStyle = '#efeae0'; g.fillRect(0, 0, w, h) }); this.face(easel, 'screen', this.canvas, 0.62)
     void pic('pebbles').then((i) => (this.img = i))
 
@@ -235,7 +234,7 @@ export class After3 extends Night {
     const labels = names.slice(0, 10).map((n) => print(200, 150, (g, w, h) => { paper(g, w, h, '#fbf7ec', 0.1); g.fillStyle = '#c94b3b'; g.fillRect(0, 0, w, 16); text(g, n, 14, 78, 38, { font: F.serif, italic: true, weight: 400, max: w - 26 }); g.fillStyle = '#9bb1c9'; g.fillRect(14, 96, w - 28, 2); g.fillRect(14, 124, w - 28, 2) }))
     for (let i = 0; i < 30; i++) {
       const col = i % 5, row = Math.floor(i / 5)
-      const t = this.put('floppy', { at: [24.2 + col * 0.98 + (row % 2) * 0.12, row * 0.965 + 0.002, 0.0], scale: 1.02, turn: (i * 37) % 7 - 3, mass: 0.18, price: 3, label: 'Side project', sound: 'plastic', blob: false }); t.pin(); t.keep = true
+      const t = this.put('floppy', { at: [24.2 + col * 0.98 + (row % 2) * 0.12, row * 0.965 + 0.002, 0.0], scale: 1.02, turn: (i * 37) % 7 - 3, mass: 0.18, sound: 'plastic', blob: false }); t.pin(); t.keep = true
       for (const m of meshes(t.group, 'tint')) (m.material as THREE.MeshStandardMaterial).color.set(tones[(i * 7) % 6])
       this.face(t, 'print', labels[i % 10]); this.disks.push(t)
       t.onTouch = () => this.collapse(); t.onQuack = (f) => { if (f > 1.5) this.collapse(); return !t.pinned }; t.onPoke = () => { this.collapse(); return false }
@@ -243,7 +242,7 @@ export class After3 extends Night {
   }
   private collapse() {
     if (this.fell) return
-    this.fell = true; sound.hit('dominoes', this.disks[0].x); sound.hush(); for (const [i, d] of this.disks.entries()) after(rnd(0, 0.16) + Math.floor(i / 5) * 0.02, () => d.loose(rnd(0, 3), rnd(0, 3), rnd(-2.5, 3), 1)); void charge
+    this.fell = true; sound.hit('dominoes', this.disks[0].x); once('pile', { urgent: true }); babies.burst(5, this.x0 + 26, 3, 0, 11); view.shake = 0.15; for (const [i, d] of this.disks.entries()) after(rnd(0, 0.16) + Math.floor(i / 5) * 0.02, () => d.loose(rnd(0, 3), rnd(0, 3), rnd(-2.5, 3), 1));
   }
   tick(h: number) {
     // out on the right, back tomorrow on the left
@@ -254,7 +253,7 @@ export class After3 extends Night {
       else if (k < 8.6) { const e = (k - 7) / 1.6; this.enoki.move(this.x0 - 6 + e * 14.2, Math.abs(Math.cos(e * Math.PI * 1.5)) * 5 * (1 - e), 0, q.setFromEuler(E.set(0, 0, -(1 - e) * 9))) }
       else { this.trip = 0; this.enoki.move(this.x0 + 8.2, 0, 0, this.enoki.home.q); sound.hit('soft', this.enoki.x) }
     }
-    if (this.near(12.6, 1.2) && !this.showed) { this.showed = true; this.rockets.forEach((r, i) => { r.fuse = 0.5 + i * 0.42 }); sound.hit('fuse', this.x0 + 13); after(2.4, () => once('rocket', { wait: 5 })) }
+    if (this.near(12.6, 1.2) && !this.showed) { this.showed = true; this.rockets.forEach((r, i) => { r.fuse = 0.5 + i * 0.42 }); sound.hit('fuse', this.x0 + 13); after(2.4, () => once('fireworks', { wait: 5 })) }
     for (const r of this.rockets) {
       if (r.fuse > 0) { r.fuse -= h; if (Math.random() < 0.5) sparks.add(r.t.x, 0.7, r.t.pos.z + 0.2, rnd(-1.5, 1.5), rnd(-1, 1), rnd(0, 2), 0.3, 0.1, '#ffd257', { g: -8 }); if (r.fuse <= 0) { r.fly = 0.001; r.vx = rnd(-1.6, 1.6); r.t.broken = true; sound.hit('rocket', r.t.x, 0.9, rnd(0.85, 1.2)) } }
       if (r.fly > 0) {
@@ -265,7 +264,7 @@ export class After3 extends Night {
     }
     // a painting that gets on with it while you walk
     const w = clamp((this.dx - 15.6) / 4); if (w > this.done && this.near(18, 4)) { this.done = Math.min(w, this.done + h * 0.5); if (Math.random() < h * 3) sound.hit('rub', this.x0 + 18.4, 0.35) }
-    if (this.done > 0.55 && !this.happy) { this.happy = true; fact('pebbling'); once('pebble', { wait: 6 }) }
+    if (this.done > 0.55 && !this.happy) { this.happy = true; fact('pebbling'); once('pebbling', { wait: 6 }) }
   }
   private happy = false; private showed = false
   frame(dt: number, t: number) {
@@ -281,7 +280,6 @@ export class After3 extends Night {
     this.painter.group.rotation.z = Math.sin(t * 6) * (this.near(18, 4) && this.done < 1 ? 0.05 : 0.01)
     const n = Math.round(this.done * 50)
     if (n !== this.drawn && this.img) { this.drawn = n; const i = this.img; this.canvas.draw((g, w, h) => { g.fillStyle = '#efeae0'; g.fillRect(0, 0, w, h); g.save(); g.beginPath(); for (let s = 0; s < n; s++) { const y = ((s % 10) + 0.5) * (h / 10), x = (Math.floor(s / 10) + 0.5) * (w / 5); g.moveTo(x + w / 8, y); g.ellipse(x, y, w / 7.4, h / 13, 0.1, 0, 7) } g.clip(); cover(g, i, 0, 0, w, h); g.restore() }) }
-    void tween
   }
   tidy() { this.fell = this.happy = this.showed = false; this.done = 0; this.opened = 0; this.trip = 0; for (const r of this.rockets) { r.fuse = r.fly = 0; r.t.pin() } }
 }

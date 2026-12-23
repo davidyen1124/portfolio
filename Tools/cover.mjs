@@ -15,7 +15,10 @@ async function page(width, height, scale) {
 }
 const shot = async (p) => sharp(await p.screenshot({ type: 'png' }))
 await Promise.all([
-  (async () => { const p = await page(1280, 672, 2); await p.waitForTimeout(3500); const im = await (await shot(p)).toBuffer(); await sharp(im).resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 86, mozjpeg: true }).toFile('public/og.jpg'); await sharp(im).resize(2560, 1280, { fit: 'cover' }).jpeg({ quality: 84, mozjpeg: true }).toFile('.github/cover.jpg') })(),
+  (async () => { const p = await page(1280, 672, 2); await p.waitForTimeout(1200)
+    // the family: a few on its head, the rest on their way
+    const more = (n, x, y, z, v) => p.evaluate(async (a) => (await import(performance.getEntriesByType('resource').map((r) => r.name).find((n) => new URL(n).pathname === '/src/babies.ts'))).babies.burst(...a), [n, x, y, z, v])
+    await more(9, 3.4, 1, 0.3, 4); await p.waitForTimeout(3800); await more(9, 5.2, 1.6, 0.6, 9); await p.waitForTimeout(420); const im = await (await shot(p)).toBuffer(); await sharp(im).resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 86, mozjpeg: true }).toFile('public/og.jpg'); await sharp(im).resize(2560, 1280, { fit: 'cover' }).jpeg({ quality: 84, mozjpeg: true }).toFile('.github/cover.jpg') })(),
   (async () => {
     const p = await page(512, 512, 1); await p.waitForTimeout(1500)
     // only the duck, in front of a wall of Dcard blue

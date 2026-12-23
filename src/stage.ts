@@ -7,6 +7,7 @@ import { sound } from './sound'
 import { duck } from './duck'
 import { once, state } from './game'
 import { Sheets, sheets } from './fx'
+import { babies, type Pad } from './babies'
 
 export abstract class Room {
   def: RoomDef
@@ -17,6 +18,7 @@ export abstract class Room {
   extra = new THREE.Group()
   state: 'none' | 'loading' | 'ready' = 'none'
   live = false
+  pads: Pad[] = []
   visits = 0
   abstract models: string[]
   /** Voice lines worth having ready. */
@@ -27,7 +29,9 @@ export abstract class Room {
   /** Things he built that can be opened from here: [x, how near, fact]. */
   real: [number, number, string][] = []
   music = 'caper'
+  /** On the drawer, and in the headline when the duck walks in. */
   abstract label: [string, string]
+  abstract title: [string, string]
   constructor(public id: string) { this.def = roomDef(id); this.x0 = this.def.x; this.w = this.def.w }
   abstract build(): void | Promise<void>
   /** 60 times a second while the duck is near. */
@@ -61,16 +65,24 @@ export abstract class Room {
     if (this.live || this.state !== 'ready') return
     this.live = true; this.shell.root.visible = this.extra.visible = true
     for (const t of this.things) if (!t.away) { t.group.visible = true; t.body?.setEnabled(true); if (!t.broken && t.body?.isDynamic()) t.body.sleep() }
+    for (const p of this.pads) babies.pads.add(p)
     sound.warmLines(this.lines); for (const n of this.noises) sound.warm(n)
   }
   /** Only what the picture needs: drawn, but its bodies rest. */
   sleep() {
     this.live = false; this.shell.root.visible = this.extra.visible = false
+    for (const p of this.pads) babies.pads.delete(p)
     for (const t of this.things) { t.group.visible = false; t.body?.setEnabled(false) }
   }
   look(on: boolean) { if (this.state !== 'ready') return; this.shell.root.visible = this.extra.visible = on; for (const t of this.things) t.group.visible = on && !t.away }
 
   // ——— building
+  /** Throws the duck and the small ones back up. */
+  bouncy(t: Thing, up: number, hit: (v: number) => void = () => {}, small = up * 0.75) {
+    const top = t.b.p.y + t.mid.y + t.half.y
+    t.onLand = (v) => { if (v < 3) return; duck.launch(duck.vx, up); t.jiggle(1); hit(v) }
+    this.pads.push({ x0: t.x - t.half.x, x1: t.x + t.half.x, y: top, z0: t.pos.z - t.half.z, z1: t.pos.z + t.half.z, up: small, hit: () => t.jiggle(0.4) })
+  }
   put(name: string, o: Opts, group?: THREE.Group) { const t = new Thing(name, this.id, this.x0, o, group); this.things.push(t); things.add(t); return t }
   /** Model without a body, in this room's light. */
   prop(name: string, x: number, y: number, z: number, turn = 0, scale = 1) { const g = make(name, this.id); g.position.set(this.x0 + x, y, z); g.rotation.y = (turn * Math.PI) / 180; g.scale.setScalar(scale); this.extra.add(g); return g }
@@ -111,7 +123,7 @@ export abstract class Room {
       const p = src.getObjectByName('L' + i)
       if (!p) return out
       b.setFromObject(p, true)
-      out.push(this.piece(name, 'L' + i, { at: [cx + ((b.min.x + b.max.x) / 2) * K, y + b.min.y * K, z], scale: K, mass: 1.2, price: 90, label: 'Letter', sound: 'metal', shape: 'hull', ...o }))
+      out.push(this.piece(name, 'L' + i, { at: [cx + ((b.min.x + b.max.x) / 2) * K, y + b.min.y * K, z], scale: K, mass: 1.2, sound: 'metal', shape: 'hull', ...o }))
     }
   }
   /** Draws on a part of a thing that is made to be drawn on. */

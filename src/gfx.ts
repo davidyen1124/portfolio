@@ -76,10 +76,15 @@ export async function loadEnv(id: string) {
   lights.set(id, { env: pmrem.fromEquirectangular(t).texture, k: 1 })
   t.dispose()
 }
+/** What a room is mirrored in. */
+export const roomEnv = (id: string) => lights.get(id)?.env ?? null
 const mats = new Map<string, THREE.Material>()
 const SPECIAL = /^(glass|screen|print|glow|tint)/
 /** How much of the baked shade is used. Things fall over, and an underside baked on a table is black; what was baked inside a glass is black all round. */
 const CLOSED: Record<string, number> = { boba: 0.3, jar: 0.2, hourglass: 0.35, counter: 0.5 }
+/** Warm lamps turn the scan's yellow into orange: this puts the yellow back (not on the bill), and a toy this bright is never quite dark. */
+export const RUBBER = `{ float yel = smoothstep(.12, .26, (diffuseColor.g - diffuseColor.b) / max(diffuseColor.r, .001)); diffuseColor.g = mix(diffuseColor.g, min(diffuseColor.g * 1.42, diffuseColor.r * .9), yel); }`
+export const LIT = 'totalEmissiveRadiance = diffuseColor.rgb * .15;'
 /** The scan's own material with the room's reflections. */
 function dress(src: THREE.MeshStandardMaterial, room: string, own: boolean) {
   const key = src.uuid + room
@@ -96,6 +101,7 @@ function dress(src: THREE.MeshStandardMaterial, room: string, own: boolean) {
   else if (n.startsWith('print')) m = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.78 })
   else if (n === 'glow') m = new THREE.MeshStandardMaterial({ color: '#301a08', roughness: 0.3, emissive: '#ffb45e', emissiveIntensity: 1 })
   else { m = src.clone(); m.aoMapIntensity = CLOSED[n] ?? 0.72 }
+  if (n === 'rubber_duck_toy') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${RUBBER}`).replace('#include <emissivemap_fragment>', LIT) }; m.customProgramCacheKey = () => 'rubber' }
   m.name = n
   m.envMap = env
   if (!own) mats.set(key, m)
@@ -225,7 +231,7 @@ const gobo = new THREE.Group()
 }
 
 // ——— camera
-export const view = { w: 1, h: 1, vh: 8, vw: 12, portrait: false, x: 4, cy: 3, zoom: 1, shake: 0, dist: 17, quality: 1 }
+export const view = { w: 1, h: 1, vh: 8, vw: 12, portrait: false, x: 4, cy: 3, zoom: 1, /** A knock towards the shelf. */ punch: 0, shake: 0, dist: 17, quality: 1 }
 export function resize() {
   const w = innerWidth, h = innerHeight, a = w / h
   const px = Math.min(devicePixelRatio || 1, 2) * view.quality
@@ -239,10 +245,11 @@ const shakeV = new THREE.Vector3()
 let lastLamp = 0
 export function frame(x: number, dt: number, time: number) {
   view.x += (x - view.x) * ease(5.5, dt)
-  const vh = view.vh * view.zoom
+  view.punch *= Math.exp(-7 * dt)
+  const vh = view.vh * view.zoom * (1 - view.punch)
   view.vw = vh * camera.aspect
-  // the shelf's edge sits low in the picture; higher on a phone held upright, above the buttons and the caption (206 px)
-  const low = view.portrait ? Math.max(clamp(206 / view.h, 0.255, 0.36), 0.255 + (view.zoom - 1) * 0.22) : view.h < 430 ? 0.3 : 0.2
+  // the shelf's edge sits low in the picture; higher on a phone held upright, above the buttons and the caption (214 px)
+  const low = view.portrait ? Math.max(clamp(214 / view.h, 0.255, 0.38), 0.255 + (view.zoom - 1) * 0.22) : clamp((view.h < 430 ? 100 : 116) / view.h, 0.17, 0.32)
   const cy = vh * (0.5 - low)
   view.cy = cy
   camera.fov = (2 * Math.atan(vh / 2 / view.dist) * 180) / Math.PI
@@ -296,5 +303,7 @@ export function feed(w: number, h: number) {
   } }
 }
 const tmpC = new THREE.Color()
-export const draw = () => renderer.render(scene, camera)
+/** Something that changes the light after the room has set it. */
+export const late: { f: (() => void) | null } = { f: null }
+export const draw = () => { late.f?.(); renderer.render(scene, camera) }
 export const isPhone = phone

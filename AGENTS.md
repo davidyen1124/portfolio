@@ -8,12 +8,14 @@ The design, room by room, is in `docs/DESIGN.md`; the brief for the objects is `
 - Years of experience: 11+ (133 months of professional roles as of Sep 2026: Dcard 23 + Yahoo 55 + Houzz 21 + Typeface/Zoom 34; the student-era Sparks Lab and CHOCOLABS are not counted). The résumé PDF's 9+ is stale. It becomes 12+ around Aug 2027.
 - Facts must match `public/resume.pdf`, except Zoom (2025 to now), which David added directly and wants kept mysterious: Zoom's Meeting SDK and Video SDK for the web, nothing more. Describe the products only the way Zoom's own docs do (developers.zoom.us), and never invent what David built. Jokes are welcome, but only when they are obviously jokes.
 - American spelling, few words, no private names.
+- Every toy shows what the company does or what David did there. No unrelated gags, no damage bill (David took them out), and nothing may cover the duck.
+- Previews go to Cloudflare Pages (`npm run deploy:preview`, https://david-yen-shelf.pages.dev, noindex). Never Vercel.
 
 ## Where things are
 - `src/cv.mjs`: the résumé page. `npm run page` writes it into `index.html`; edit cv.mjs or `Tools/page.mjs`, never index.html.
 - `src/facts.ts`: the words on the fact cards. `src/script.ts`: every spoken line and its caption.
 - `src/rooms/*.ts`: one class per company (`after.ts` holds the three after-hours rooms). `src/rooms.json`: where each room is, its light and its steps; Blender reads it too.
-- `src/phys.ts` (Thing: a model, a body, a price), `src/duck.ts`, `src/stage.ts` (Room), `src/main.ts` (loading, loop, fast forward), `src/gfx.ts` (renderer, materials, camera).
+- `src/phys.ts` (Thing: a model and a body), `src/duck.ts`, `src/babies.ts` (the flock, the tower on its head, throwing), `src/chaos.ts` (what happens every quarter of a minute), `src/stage.ts` (Room), `src/gadgets.ts` (push buttons, keycaps), `src/hud.ts` (captions, cards), `src/main.ts` (loading, loop, fast forward), `src/gfx.ts` (renderer, materials, camera).
 - `src/models.json`, `src/voices.json`, `src/music.json`, `src/tiles.json`: written by the tools.
 
 ## Making things
@@ -25,7 +27,7 @@ The design, room by room, is in `docs/DESIGN.md`; the brief for the objects is `
 | Company names | `blender/letters.py` |
 | A picture on a wall | `art/manifest.mjs`, `Tools/gen.mjs` (Codex image_gen), `Tools/prints.mjs` → `public/p/` |
 | A noise | `Tools/audio/find.py`, `sfx.py`, then `sources.py`. CC0 only |
-| A voice line | `src/script.ts`, then `Tools/audio/voices.py`. The ElevenLabs key stays in David's home folder; only the MP3s are in git |
+| A voice line | `src/script.ts`, then `.cache/kid/venv/bin/python Tools/audio/kid.py make` (Qwen3-TTS on the Mac, about 30 s a line), then `… check`. It writes the MP3 and the time of every word for the caption |
 | Music | `Tools/audio/music.py` (local ACE-Step), `loop.py` |
 | Link preview, icons, README cover | `npm run cover`, with the dev server running |
 
@@ -37,6 +39,9 @@ The design, room by room, is in `docs/DESIGN.md`; the brief for the objects is `
 - `rapier3d` is loaded as a .wasm file by a small plugin in `vite.config.ts`. The `-compat` package puts 4 MB of base64 into the JavaScript.
 - iPhones allow sound only from a tap, so `sound.unlock()` is called from the start button.
 - A track's loop points are in `src/music.json`: MP3 files start with a gap that decoders don't agree on.
+- `kid.py` rewrites `src/voices.json` after every line, which reloads the dev server's page. Look at the built page while it runs.
+- A bounce is about half a second. Never take the steering away for that long (`Duck.push`), or the duck bounces on one key forever.
+- Warm lamps turn the duck orange. `RUBBER` in `src/gfx.ts` puts the yellow back, for the duck and the babies.
 - Tests are silent (`--mute-audio`). Nothing in the page is there for tests.
 
 ## Before pushing

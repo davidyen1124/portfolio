@@ -16,6 +16,6 @@ bad = [r for r in R if not r[3]]
 open('public/audio/SOURCES.md', 'w').write('# Where the sounds come from\n\nEvery noise is cut from a recording on [Freesound](https://freesound.org) released under Creative Commons 0. Credit is not required. They get it anyway.\n\n| Noise | Recording | By |\n|---|---|---|\n' + ''.join(f'| {", ".join(use[i])} | [{t.replace("|", "/")}](https://freesound.org/s/{i}/) | {w} |\n' for i, w, t, _ in R) + '''
 **Music:** made for this page with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), running on a laptop: `Tools/audio/music.py`.
 
-**Voices:** made with ElevenLabs from the script in `src/script.ts`: `Tools/audio/voices.py`. The duck is not a real person. Neither is David's mother, in this recording.
+**Voices:** one kid who doesn't exist, spoken by [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) on the same laptop from the script in `src/script.ts`: `Tools/audio/kid.py`. No real child was recorded or copied.
 ''')
 print(len(R), 'recordings, not CC0 or not found:', bad)

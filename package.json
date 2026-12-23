@@ -3,7 +3,7 @@
   "private": true,
   "version": "3.0.0",
   "type": "module",
-  "description": "David Yen: a rubber duck walks along a very long shelf and breaks a career, newest job first.",
+  "description": "David Yen: a rubber duck and far too many baby ducks run through a career on a very long shelf, newest job first.",
   "scripts": {
     "dev": "vite --port 5330 --strictPort",
     "build": "tsc --noEmit && vite build",
@@ -12,7 +12,7 @@
     "check": "node Tools/check.mjs",
     "cover": "node Tools/cover.mjs",
     "models": "node Tools/pack.mjs",
-    "deploy:preview": "npm run build && vercel deploy dist --prod --yes --project david-yen-shelf"
+    "deploy:preview": "npm run build && WRANGLER_HIDE_BANNER=true npx -y wrangler pages deploy dist --project-name=david-yen-shelf --branch=main --commit-dirty=true"
   },
   "repository": {
     "type": "git",
