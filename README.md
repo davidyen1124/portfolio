@@ -1,32 +1,49 @@
-<a href="https://davidyen1124.github.io/portfolio/"><img src=".github/cover.jpg" alt="A rubber duck on an oak shelf next to the words DAVID YEN in red enamel letters, standing on encyclopedias" width="100%" /></a>
+<a href="https://davidyen1124.github.io/portfolio/"><img src=".github/cover.jpg" alt="A small monkey with enormous eyes in a yellow hoodie runs from a flock of ostriches in blazers while résumé pages fly" width="100%" /></a>
 
-# David Yen · portfolio
+# Run, David!
 
-**[Play it](https://davidyen1124.github.io/portfolio/)**
+**[Run](https://davidyen1124.github.io/portfolio/)**
 
-Every programmer explains their bugs to a rubber duck. This is what the duck knows.
+It is two in the morning. A monkey is eating noodles. The door opens, and a very long neck comes in.
 
-A whole career stands on one very long shelf, newest job first. You are the duck, and far too many baby ducks are following you. Every
-company's corner is a toy that does what the company does: call yourself at Zoom, crush a JavaScript bundle at Typeface, search a house at
-Houzz, light the report cannon at Yahoo. At the far end a cassette deck rewinds you home. Nothing is screwed down.
+"Hiii! David? Quick question!"
+
+This is my résumé, chased by ostriches. They wear blazers, they have business cards, and they only want fifteen minutes. My pages keep
+falling out of my backpack, newest job first, and every page I catch is something I really did. It also happens, immediately, all over
+the place.
+
+| | |
+|---|---|
+| ![Zoom](.github/zoom.jpg) | ![Typeface](.github/typeface.jpg) |
+| **Zoom.** Don't ask what I do there. | **Typeface.** 65% less JavaScript. You'll see it get pressed. |
+| ![Houzz](.github/houzz.jpg) | ![Yahoo](.github/yahoo.jpg) |
+| **Houzz.** Whatever you do, don't look up. | **Yahoo.** Four and a half years of numbers, in mine carts. |
+| ![CHOCOLABS](.github/chocolabs.jpg) | ![Dcard](.github/dcard.jpg) |
+| **CHOCOLABS.** There's no chocolate. I checked. | **Dcard.** 300 users, then 3,000. All of them are owls. |
+| ![Sparks Lab](.github/sparks.jpg) | ![The end of the page](.github/edge.jpg) |
+| **Sparks Lab.** 150,000 installs, downhill. | **Before 2012.** The page just ends. |
+
+Then ten wagons drive across my desk with the things I make after work, and then the noodles are cold.
 
 | | Desk | Phone |
 |---|---|---|
-| Walk | arrow keys, or scroll | swipe, or the arrows |
-| Hop | Space | ⤒ |
-| Quack (hold it for a worse one) | X | the duck button |
-| Throw a baby duck | click a thing | tap a thing |
-| Grab anything | drag | drag |
+| Jump (hold it for higher) | Space | right button, or swipe up |
+| Slide | ↓ | left button, or swipe down |
+| Throw a banana peel | X | the banana |
+
+Nobody can lose. If they catch you, they compliment you.
 
 Only here for the facts? The **Résumé** button opens all of it as a normal page, and so does a browser without JavaScript.
 
 ## How it's made
 
-- TypeScript, Vite, [three.js](https://threejs.org) and [Rapier](https://rapier.rs). No framework, no physics faked.
-- Objects are [Poly Haven](https://polyhaven.com) scans where one exists; the rest were modelled in Blender to survive standing next to them.
-  Each room's light is baked in Cycles.
-- Every noise is a CC0 recording from Freesound ([the list](public/audio/SOURCES.md)). The music was made on one Mac with ACE-Step, the
-  voice with Qwen3-TTS: a seven-year-old who doesn't exist.
+- TypeScript, Vite, [three.js](https://threejs.org), a little [Rapier](https://rapier.rs) for the things that get knocked over. No framework.
+- The animals are sculpted in code and painted by a shader: one bouncy skeleton for everybody, two draw calls per species. That is how
+  3,214 ostriches fit on a phone.
+- The places are built in Blender with [Poly Haven](https://polyhaven.com) materials, their light baked in Cycles. The animals still
+  throw real shadows on them.
+- Noises are CC0 recordings ([the list](public/audio/SOURCES.md)). The voices and the band were made on one Mac, with Qwen3-TTS and
+  ACE-Step. The kid does not exist. Neither does Janet, I hope.
 - Everything else that needs a credit: [licenses.txt](public/licenses.txt).
 
 ```bash
@@ -34,11 +51,11 @@ npm install
 npm run dev        # http://localhost:5330
 npm run build      # type-check, then dist/
 npm run preview    # serve dist/ on http://localhost:5331
-npm run check      # four silent browsers play the preview to the end
+npm run check      # four silent browsers run away for a minute
 ```
 
 Pushing to `main` deploys to GitHub Pages.
 
 ## License
 
-Code: [MIT](LICENSE). The résumé, the words and the voice are about one particular person, so please bring your own.
+Code: [MIT](LICENSE). The résumé, the words and the monkey are about one particular person, so please bring your own.

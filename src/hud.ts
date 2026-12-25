@@ -1,103 +1,54 @@
-// What lies over the picture: the name, the paper, one fact at a time, the kid's words, the résumé. Nothing of it may cover the duck.
-import { FACTS } from './facts'
-import { PROJECTS } from './cv.mjs'
-import { hooks, state } from './game'
+// Everything flat: captions word by word, the fact card, the counters, the pads, the map, the sheet of paper that wipes the screen.
+import { FACTS, GOLD } from './facts'
+import type { Line } from './script'
 import { sound } from './sound'
-import { wants } from './input'
-import { $ } from './util'
+import { input } from './input'
+import { clamp, floor } from './util'
 
-const total = Object.keys(FACTS).length
-const count = $('#count'), label = $('#fact'), cap = $('#caption'), title = $('#title'), snd = $('#sound'), cv = $('#cv')
-const visit = $<HTMLAnchorElement>('#visit')
-export const ui = { home: () => {}, tidy: () => {} }
-
-// ——— facts
-let out = 0
-const line: string[] = []
-function nextFact() {
-  const id = line.shift()
-  if (!id) return
-  const [a, b] = FACTS[id]
-  label.innerHTML = ''; const h = document.createElement('b'), p = document.createElement('span'); h.textContent = a; p.textContent = b; label.append(h, p)
-  label.classList.remove('in'); void label.offsetWidth; label.classList.add('in')
-  clearTimeout(out); out = window.setTimeout(() => { label.classList.remove('in'); if (line.length) setTimeout(nextFact, 260) }, line.length ? Math.max(1000, 2000 - line.length * 350) : 3600)
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!
+const cap = $('#cap'), fact = $('#fact'), wipeEl = $('#wipe')
+const TEAM: Record<string, string> = { david: 'd', janet: 'j' }
+let words: [number, number][] = [], spans: HTMLElement[] = [], groups: [number, number][] = [], shown = -1, cur = -1
+/** Groups of three to five words, never across the end of a sentence. */
+function split(t: string[]) { const g: [number, number][] = []; let a = 0, len = 0; const most = innerWidth < 560 ? 17 : 25; t.forEach((w, i) => { len += w.length + 1; const next = t[i + 1]; if (!next || len + next.length > most || /[.!?]["”]?$/.test(w) && len > 7) { g.push([a, i + 1]); a = i + 1; len = 0 } }); return g }
+sound.onLine = (l: Line | null, w) => {
+  if (!l) { cap.classList.remove('on'); spans = []; shown = cur = -1; return }
+  const t = l.text.split(' '); words = w; groups = split(t); spans = t.map((x) => { const s = document.createElement('span'); s.textContent = x; return s }); shown = cur = -1; cap.dataset.who = TEAM[l.who] ?? (l.who.startsWith('crowd') ? 'j' : 'l')
 }
-export function found(id: string) {
-  count.textContent = `${state.found.size}/${total}`; $('#paper').classList.remove('tick'); void $('#paper').offsetWidth; $('#paper').classList.add('tick')
-  for (const e of document.querySelectorAll(`#cv [data-fact="${id}"]`)) e.classList.add('seen')
-  line.push(id); sound.hit('ding', undefined, 0.35, 1.5)
-  if (!label.classList.contains('in')) nextFact()
+export const hud = {
+  tick() {
+    if (!spans.length) return
+    const t = sound.clock(); let i = -1; for (let k = 0; k < words.length; k++) if (t >= words[k][0] - 0.04) i = k
+    if (i === cur || i < 0) return
+    cur = i; const g = groups.findIndex(([a, b]) => i >= a && i < b); if (g !== shown && g >= 0) { shown = g; cap.replaceChildren(...spans.slice(...groups[g]).flatMap((s, k) => (k ? [' ', s] : [s]))); cap.classList.remove('on'); void cap.offsetWidth; cap.classList.add('on') }
+    spans.forEach((s, k) => s.classList.toggle('now', k === i))
+  },
+  fact(id: string, his: boolean) {
+    const f = FACTS[id]; if (!f) return
+    fact.innerHTML = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = f[0]; s.textContent = f[1]; fact.append(b, s); if (!his) { const i = document.createElement('i'); i.textContent = 'Janet has this page now'; fact.append(i) }
+    fact.className = GOLD.has(id) ? 'gold' : ''; low = ((fact.offsetTop + fact.offsetHeight) * (innerWidth >= 1600 && innerHeight >= 860 ? 1.25 : 1)) / innerHeight; fact.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => fact.classList.remove('on'), 4200)
+  },
+  noFact() { clearTimeout(timer); fact.classList.remove('on') },
+  /** How much of the picture's height the fact card covers, from the top: 0 when there is none. */
+  lid() { return fact.classList.contains('on') ? low : 0 },
+  pages(n: number, of: number) { put('#n-pages', `${n}/${of}`) },
+  birds(n: number) { put('#n-birds', n.toLocaleString('en-US')) },
+  bananas(n: number) { const b = $('[data-do=banana]'); b.classList.toggle('none', n <= 0); put('#n-bananas', '×' + n) },
+  /** What to press, the first time it matters. */
+  hint(v: 'jump' | 'slide' | 'banana' | '', text = '') {
+    document.querySelectorAll('[data-do].hint').forEach((b) => b.classList.remove('hint')); const h = $('#hint'); if (!v) { h.classList.remove('on'); return }
+    if (input.touch) { document.querySelector(`[data-do=${v}]`)!.classList.add('hint'); h.innerHTML = text } else h.innerHTML = `<kbd>${{ jump: 'Space', slide: '↓', banana: 'X' }[v]}</kbd> ${text}`
+    h.dataset.at = v; h.classList.add('on')
+  },
+  state(s: string) { document.body.dataset.state = s },
+  /** A sheet of paper flies across the screen; when it covers everything, mid() runs. */
+  /** The sheet of paper stays over everything until it is told to go. */
+  cover(on: boolean) { wipeEl.className = on ? 'in' : 'out' },
+  async wipe(mid: () => void | Promise<void>) {
+    wipeEl.className = 'in'; await wait(330); await mid(); await wait(60); wipeEl.className = 'out'; await wait(380); wipeEl.className = ''
+  },
 }
-hooks.fact = found
-/** The company and the years, for as long as it takes to read them. */
-let off = 0
-export function headline(a: string, b: string) {
-  title.innerHTML = ''; const h = document.createElement('b'), p = document.createElement('span'); h.textContent = a; p.textContent = b; title.append(h, p)
-  title.classList.remove('in'); void title.offsetWidth; title.classList.add('in'); clearTimeout(off); off = window.setTimeout(() => title.classList.remove('in'), 2600)
-}
-/** The way to the real thing, while the duck stands by its exhibit. */
-let shownAt = ''
-const MAIL = 'mailto:davidyen1124@gmail.com?subject=Hello%20from%20your%20duck'
-export function offer(id: string) {
-  if (id === shownAt) return
-  shownAt = id; const p = PROJECTS.find((q) => q.fact === id), mail = id === 'mail', on = !!p || mail
-  visit.classList.toggle('in', on); visit.inert = !on
-  if (!on) return
-  visit.href = p ? p.live : MAIL; visit.target = p ? '_blank' : ''; $('b', visit).textContent = p ? p.name.replace(/\.$/, '') : 'Email David'; $('span', visit).firstChild!.textContent = p ? 'Open it ' : 'Write to him '
-}
-
-// ——— the kid's words: a few at a time, big, on the front edge of the shelf, the one being said lit up
-interface Bit { el: HTMLElement; t0: number; t1: number; words: { el: HTMLElement; t: number }[] }
-let bits: Bit[] = [], at = -1, word = -1
-/** Never more than fits on one line, and never across a full stop. */
-function cut(text: string) {
-  const out: string[][] = []; let g: string[] = [], n = 0
-  const room = cap.clientWidth / (parseFloat(getComputedStyle(cap).fontSize) * 0.6)
-  for (const w of text.split(' ')) {
-    if (g.length && (g.length === 4 || n + w.length + 1 > Math.min(20, room))) { out.push(g); g = []; n = 0 }
-    g.push(w); n += w.length + 1
-    if (/[.!?…]["”]?$/.test(w)) { out.push(g); g = []; n = 0 }
-  }
-  if (g.length) out.push(g)
-  return out
-}
-sound.onLine = (l, times) => {
-  cap.innerHTML = ''; bits = []; at = word = -1
-  if (!l) return
-  let i = 0
-  for (const g of cut(l.text)) {
-    const p = document.createElement('p'), b: Bit = { el: p, t0: times[i]?.[0] ?? 0, t1: 0, words: [] }
-    for (const w of g) { const s = document.createElement('span'); s.textContent = w; p.append(s, ' '); b.words.push({ el: s, t: times[i]?.[0] ?? 0 }); b.t1 = times[i]?.[1] ?? 0; i++ }
-    bits.push(b); cap.append(p)
-  }
-}
-export function hudTick() {
-  if (!bits.length) return
-  const t = sound.clock(); let n = -1
-  for (let i = 0; i < bits.length; i++) if (t >= bits[i].t0 - 0.06) n = i
-  if (n < 0) n = 0
-  if (n !== at) { bits[at]?.el.classList.remove('in'); bits[n].el.classList.add('in'); at = n; word = -1 }
-  const W = bits[n].words; let k = -1
-  for (let i = 0; i < W.length; i++) if (t >= W[i].t - 0.04) k = i
-  if (k !== word) { word = k; W.forEach((w, i) => w.el.classList.toggle('now', i === k)) }
-}
-sound.onState = (on) => { snd.classList.toggle('off', !on); snd.setAttribute('aria-pressed', String(on)); snd.setAttribute('aria-label', on ? 'Sound is on' : 'Sound is off') }
-snd.classList.add('off')
-snd.addEventListener('click', () => { if (sound.on && !sound.heard) sound.unlock(); else sound.toggle() })
-$('#home').addEventListener('click', () => { sound.unlock(); ui.home() })
-
-// ——— the résumé
-const body = document.body
-export const reading = () => body.classList.contains('reading')
-export function read(on: boolean) {
-  if (reading() === on) return
-  body.classList.toggle('reading', on); cv.inert = !on
-  if (on) { cv.scrollTop = 0; $('.x', cv).focus({ preventScroll: true }); sound.hit('paper') } else $('#paper').focus({ preventScroll: true })
-}
-cv.inert = true
-$('#paper').addEventListener('click', () => { sound.unlock(); read(true) })
-$('.x', cv).addEventListener('click', () => read(false))
-cv.addEventListener('click', (e) => { if (e.target === cv) read(false) })
-$('#tidy').addEventListener('click', () => { read(false); ui.tidy() })
-addEventListener('keydown', (e) => { if (e.key === 'Escape') read(false) })
-wants.blocked = reading
+let timer: ReturnType<typeof setTimeout> | undefined, low = 0
+export const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
+function put(q: string, t: string) { const e = $(q); if (e.textContent === t) return; e.textContent = t; const p = e.closest('.pop'); if (p) { p.classList.remove('hop'); void (p as HTMLElement).offsetWidth; p.classList.add('hop') } }
+void clamp; void floor

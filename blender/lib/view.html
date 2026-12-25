@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>view</title><style>html,body{margin:0;height:100%;background:#888}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// The exported files only (public/w/<id>.*): light = texel × range × albedo, reflections from _env.hdr dimmed by the light, Neutral tone mapping. ?id=&x=&fmt=wide|tall&kit=name&light=1&who=0
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+const q = new URLSearchParams(location.search), id = q.get('id'), P = `/public/w/${id}`, tall = q.get('fmt') === 'tall'
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1; document.body.append(r.domElement)
+const s = new T.Scene(), c = new T.PerspectiveCamera(tall ? 50 : 28, innerWidth / innerHeight, .1, 500), J = await (await fetch(P + '.json')).json(), meta = await (await fetch(`/blender/build/${id}/meta.json`)).json()
+const tl = new T.TextureLoader(), tex = async (f, srgb) => { const t = await tl.loadAsync(`/public/w/${f}`); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; return t }
+const lm = {}; for (const a of Object.keys(J.lm)) { const t = await tex(`${id}_${a}.webp`, 1); t.flipY = false; t.channel = 1; lm[a] = t }
+let env = null; try { const h = await new HDRLoader().loadAsync(P + '_env.hdr'); h.mapping = T.EquirectangularReflectionMapping; env = new T.PMREMGenerator(r).fromEquirectangular(h).texture } catch {}
+const g = await new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath('/node_modules/three/examples/jsm/libs/basis/').detectSupport(r)).setMeshoptDecoder(MeshoptDecoder).loadAsync(P + '.glb')
+const cache = new Map()
+function dress(o, a) { o.traverse((m) => { if (!m.isMesh) return; const k = m.material.uuid + a; if (!cache.has(k)) { let x = m.material.clone(); const n = x.name
+  if (n.startsWith('glow') || n.startsWith('screen')) x = new T.MeshBasicMaterial({ color: x.color, map: x.map, name: n })
+  else { x.envMap = env; if (lm[a]) { x.lightMap = lm[a]; x.lightMapIntensity = J.lm[a].range * Math.PI } if (q.get('light')) { x.map = null; x.color.set(.8, .8, .8); x.metalness = 0 } if (n.startsWith('glass')) { x.transparent = true; x.opacity = .25; x.depthWrite = false } if (x.map) x.map.anisotropy = 4
+    x.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined(USE_ENVMAP)\n iblIrradiance = vec3(0.);\n#endif\n#if defined(USE_ENVMAP) && defined(USE_LIGHTMAP)\n radiance *= min(1.2, .15 + dot(lightMapIrradiance, vec3(.33)) / 3.14159 * 1.2);\n#endif') } }
+  cache.set(k, x) } m.material = cache.get(k) }) }
+const N = Object.fromEntries(g.scene.children.map((n) => [n.name, n])); for (const n in N) { dress(N[n], n.startsWith('strip') ? 'strip' : 'kit'); g.scene.remove(N[n]) }
+const x = +(q.get('x') ?? 10), one = q.get('kit')
+if (one) { const n = N[one], v = J.kit[one].size, lo = J.kit[one].min, m = lo.map((e, i) => e + v[i] / 2), d = Math.max(v[1], v[0] * .72) * 2.6 + v[2] / 2 + .4, a = +(q.get('side') ?? 14) * Math.PI / 180; s.add(n); s.background = new T.Color(.35, .36, .38); c.fov = 26; c.position.set(m[0] + Math.sin(a) * d, m[1] + d * .16, m[2] + Math.cos(a) * d); c.lookAt(...m) }
+else {
+  c.position.set(x, +(q.get('y') ?? 3.2), 13.5); if (J.fog && q.get('fog') !== '0') s.fog = new T.Fog(new T.Color(...J.fog.color), J.fog.near, J.fog.far)      // near/far: metres from the camera
+  for (let i = -2; i < 4; i++) { const n = N[i & 1 ? 'strip_b' : 'strip_a'] ?? N.strip_a; const k = n.clone(); k.position.x = i * 40; s.add(k); for (const [w, p, ry] of meta.dress ?? []) if (N[w] && (Math.floor(p[0] / 40) & 1) === (i & 1)) { const e = N[w].clone(); e.position.set(p[0] - Math.floor(p[0] / 40) * 40 + i * 40, p[1], p[2]); e.rotation.y = ry * Math.PI / 180; s.add(e) } }
+  if (J.back) { const t = await tex(J.back.file, 1), D = 400, w = 2 * D * Math.tan(J.back.hfov * Math.PI / 360), h = 2 * D * Math.tan(J.back.vfov * Math.PI / 360), m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, color: new T.Color().setScalar(J.back.range), depthWrite: false, fog: false })); m.position.set(c.position.x, c.position.y, 13.5 - D); m.renderOrder = -10; s.add(m) }
+  for (const [i, d] of [...(J.mid ?? [])].reverse().entries()) { const t = await tex(d.file, 1); t.wrapS = T.RepeatWrapping; const n = 9; t.repeat.x = n; const m = new T.Mesh(new T.PlaneGeometry(d.w * n, d.h), new T.MeshBasicMaterial({ map: t, color: new T.Color().setScalar(d.range), transparent: true, depthWrite: false, fog: false })); m.position.set(d.w * (Math.round(x / d.w) + .5), d.y0 + d.h / 2, d.z); m.renderOrder = -5 + i; s.add(m) }
+  if (q.get('who') !== '0') { const M = (h) => new T.MeshBasicMaterial({ color: h }), add = (ge, h, X, Y, Z = 0, sx = 1, sy = 1) => { const m = new T.Mesh(ge, M(h)); m.position.set(X, Y, Z); m.scale.set(sx, sy, .3); s.add(m) }, B = new T.SphereGeometry(1, 24, 16)     // stand-ins: does an animal read against this?
+    for (const [X, k] of [[x - 3.4, 1], [x - 5, .9]]) { add(B, 0x2b3350, X, 1.25 * k, 0, .62, .45); add(B, 0xe9a3a0, X + .5, 1.9 * k, 0, .09, .62); add(B, 0xf0b0aa, X + .6, 2.45 * k, 0, .22, .2); add(B, 0xffffff, X + .72, 2.55 * k, .1, .13, .13); add(B, 0xe9a3a0, X, .45 * k, 0, .06, .5) }
+    add(B, 0x7a5236, x + 1.5, .95, 0, .34, .36); add(B, 0xf2c14e, x + 1.45, .5, 0, .24, .26); add(B, 0xffffff, x + 1.65, 1.02, .1, .15, .17) }
+}
+c.updateMatrixWorld(); r.render(s, c); window.INFO = { calls: r.info.render.calls, tris: r.info.render.triangles, tex: r.info.memory.textures }; document.title = 'ready'
+</script>

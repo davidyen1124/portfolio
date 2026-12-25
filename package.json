@@ -1,9 +1,9 @@
 {
   "name": "portfolio",
   "private": true,
-  "version": "3.0.0",
+  "version": "4.0.0",
   "type": "module",
-  "description": "David Yen: a rubber duck and far too many baby ducks run through a career on a very long shelf, newest job first.",
+  "description": "Run, David! A résumé, chased by ostriches: a 3D sideways game through eleven years of jobs, newest first.",
   "scripts": {
     "dev": "vite --port 5330 --strictPort",
     "build": "tsc --noEmit && vite build",
@@ -11,7 +11,7 @@
     "page": "node Tools/page.mjs",
     "check": "node Tools/check.mjs",
     "cover": "node Tools/cover.mjs",
-    "models": "node Tools/pack.mjs"
+    "cast": "node Tools/cast.mjs"
   },
   "repository": {
     "type": "git",
@@ -22,12 +22,11 @@
   "license": "MIT",
   "dependencies": {
     "@dimforge/rapier3d": "^0.21.0",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
-    "@fontsource/courier-prime": "^5.3.1",
-    "@fontsource/instrument-serif": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@fontsource-variable/dynapuff": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",

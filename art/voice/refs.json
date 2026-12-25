@@ -1,0 +1,117 @@
+{
+ "david": {
+  "text": "Wait, wait, wait! Not right now! They're right behind me! Whoa, did you see that? No way am I stopping!",
+  "design": "A small eight-year-old American boy with a thin, husky, high voice, gasping between words as he runs, indignant and lively, big swings of pitch. General American accent.",
+  "seed": 31
+ },
+ "janet": {
+  "text": "Hiii! Oh my gosh, it is so great to finally meet you! I just have one teeny tiny question. Do you have fifteen minutes? Amazing!",
+  "design": "A bubbly American woman in her early thirties, Californian office cheer, a bit nasal, upspeak, sing-song, very enthusiastic and pushy in the nicest way. General American accent.",
+  "seed": 41
+ },
+ "janet-soft": {
+  "text": "Oh. Um... I didn't mean to bother you. I just... I really wanted to say hello. Is that okay? Just hello.",
+  "design": "A bubbly American woman in her early thirties, a bit nasal, suddenly small, shy and sincere, speaking softly and slowly, almost hurt. General American accent.",
+  "seed": 31
+ },
+ "crowd1": {
+  "text": "Oh my goodness, look who it is! I have been reading all about you! You are just wonderful!",
+  "design": "A warm gushing American aunt-like woman, high and trilling, talks as if to a puppy. General American accent.",
+  "seed": 31
+ },
+ "crowd2": {
+  "text": "Oh my god, hi! No way, it's actually you! Can we talk? Like, right now? This is so exciting!",
+  "design": "A hyper-excited young American woman, quick clipped upspeak, loud fan-girl energy. General American accent.",
+  "seed": 21
+ },
+ "crowd3": {
+  "text": "Hey, buddy! Great to see you! Love it, love the hustle! Here, let me give you my card!",
+  "design": "A hearty American man in his thirties, loud enthusiastic salesman, booming friendly laugh in the voice, a little too close. General American accent.",
+  "seed": 11
+ },
+ "crowd4": {
+  "text": "Well, hello there, friend. We have been hearing such wonderful things. Come on over, we don't bite!",
+  "design": "A middle-aged American man with a thin reedy tenor voice, gentle, overly warm, slow smile, a bit unsettling. General American accent.",
+  "seed": 21
+ },
+ "crowd5": {
+  "text": "Hi hi hi! Ooh, look at you! Just one little second, pretty please? This is so so great!",
+  "design": "An American man speaking in an extremely high falsetto, giddy, fluttery, over-friendly. General American accent.",
+  "seed": 31
+ },
+ "goat": {
+  "text": "Hey! Hey, you! I was in the middle of something! Who did this? That is my lunch!",
+  "design": "A grumpy old goat who talks: an American man with a nasal, quavering, bleating voice, impatient and loud. General American accent.",
+  "seed": 11
+ },
+ "moose": {
+  "text": "Oh, sorry there. Excuse me, if you don't mind. We'll just set this down right here, eh.",
+  "design": "A deep-voiced slow polite Canadian man, resonant bass-baritone, deadpan and soft. Canadian accent.",
+  "seed": 31
+ },
+ "hippo": {
+  "text": "Mm-hm. Yes. I see. That goes in the blue folder, honey. I was just resting my eyes.",
+  "design": "A heavy bored American woman accountant, deep alto voice, monotone, drowsy, deadpan. General American accent.",
+  "seed": 21
+ },
+ "frog1": {
+  "text": "No. Not today. Come back tomorrow. I have a stamp, and I am not afraid to use it.",
+  "design": "A small grumpy creature with a raspy, gravelly, croaking male voice, clipped and official. General American accent.",
+  "seed": 21
+ },
+ "frog2": {
+  "text": "Oh no you don't! Absolutely not! I have told you a hundred times! Never! Not on my watch!",
+  "design": "A tiny croaky American woman, high raspy squawky voice like a little frog, argumentative and shrill. General American accent.",
+  "seed": 11
+ },
+ "owl1": {
+  "text": "Hello? Sorry, I've been up all night. Is this thing working? Who is that? I can't see you.",
+  "design": "A tired American male college student, soft round hooty voice, worried, mouth like saying 'ooh', sleep deprived. General American accent.",
+  "seed": 11
+ },
+ "owl2": {
+  "text": "Ugh, seriously? It is three in the morning. Some of us are trying to study here. Please.",
+  "design": "A cranky young American woman, hushed, sleep deprived, hollow breathy voice. General American accent.",
+  "seed": 21
+ },
+ "tortoise": {
+  "text": "Well... now... there is no hurry... my young friend... I have all the time... in the world.",
+  "design": "An extremely elderly wise man, deep soft quavering voice, each word dragged out, loving. American accent.",
+  "seed": 31
+ },
+ "david-calm": {
+  "text": "Oh. Okay. I guess that's fine. It's just... really quiet in here. I don't know about this.",
+  "clone_of": "david",
+  "seed": 1
+ },
+ "david-shout": {
+  "text": "NO! Stop it! Leave me ALONE! I said GET OFF! Run, run, RUN! AAAH!",
+  "clone_of": "david",
+  "seed": 6
+ },
+ "crowd1-run": {
+  "text": "WAIT! Wait for me! Please! Come BACK! I only need ONE second! Hello? HELLO!",
+  "clone_of": "crowd1",
+  "seed": 6
+ },
+ "crowd2-run": {
+  "text": "HEY! Wait up! Oh my GOD! Don't go! Come BACK! Please, please, PLEASE!",
+  "clone_of": "crowd2",
+  "seed": 3
+ },
+ "crowd3-run": {
+  "text": "HEY! BUDDY! Hold UP! Don't run! Come ON! One MINUTE! Just ONE!",
+  "clone_of": "crowd3",
+  "seed": 3
+ },
+ "crowd4-run": {
+  "text": "WAIT! Friend! Come BACK! You'll LOVE it here! PLEASE! Don't GO!",
+  "clone_of": "crowd4",
+  "seed": 1
+ },
+ "crowd5-run": {
+  "text": "WAIT wait WAIT! Come BACK! Oh PLEASE! Just a SECOND! HELLO!",
+  "clone_of": "crowd5",
+  "seed": 2
+ }
+}

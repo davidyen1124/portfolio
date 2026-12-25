@@ -1,4 +1,4 @@
+// Puts screenshots from .cache/shots on one sheet:  node Tools/sheet.mjs out cols width name name …
 import sharp from 'sharp'
-const [c, ...n] = process.argv.slice(2), W = Math.floor(2000 / c), m = await sharp(`.cache/shots/${n[0]}.jpg`).metadata(), H = Math.round(W * m.height / m.width)
-const im = await Promise.all(n.map((f) => sharp(`.cache/shots/${f}.jpg`).resize(W, H, { fit: 'contain' }).toBuffer()))
-await sharp({ create: { width: W * c, height: H * Math.ceil(n.length / c), channels: 3, background: '#000' } }).composite(im.map((input, i) => ({ input, left: (i % c) * W, top: Math.floor(i / c) * H }))).jpeg({ quality: 88 }).toFile('.cache/shots/sheet.jpg')
+const [out, c, w, ...f] = process.argv.slice(2), C = +c, W = +w, P = await Promise.all(f.map((n) => sharp(`.cache/shots/${n}.jpg`).resize({ width: W }).toBuffer({ resolveWithObject: true }))), H = Math.max(...P.map((p) => p.info.height))
+await sharp({ create: { width: C * W, height: Math.ceil(P.length / C) * H, channels: 3, background: '#222' } }).composite(P.map((p, i) => ({ input: p.data, left: (i % C) * W, top: Math.floor(i / C) * H }))).jpeg({ quality: 88 }).toFile(`.cache/shots/${out}.jpg`)

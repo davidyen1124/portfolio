@@ -1,23 +1,21 @@
 What this page is made with, and whose it is.
 
-3D scans
-  Poly Haven (polyhaven.com), CC0: the ducks, the laptop, the encyclopedias, the cannon, the rat, the materials and light of
-  every room, and about fifty more.
-  "Fortune Cookie" by Frank McMains, CC BY 4.0, https://sketchfab.com/3d-models/fortune-cookie-47018f5b63ef477484f5e25debb484df
-  (cut into two halves, mesh and textures made smaller).
-  Everything else on the shelf was modelled for this page in Blender.
+The animals, the bananas and the story: made for this page.
+
+The places
+  Modelled for this page in Blender, with materials, plants, furniture and skies from Poly Haven (polyhaven.com), CC0.
+  Their light was worked out in Blender's Cycles.
 
 Sound
   Noises: Freesound recordings, CC0. All of them, with who recorded them: audio/SOURCES.md
   Music: made for this page with ACE-Step 1.5 (MIT), on one Mac.
-  Voice: made for this page with Qwen3-TTS (Apache License 2.0), on the same Mac. No real child was recorded or copied.
+  Voices: made for this page with Qwen3-TTS (Apache License 2.0), on the same Mac. No real child was recorded or copied.
 
-Pictures on the walls and labels: made for this page with image_gen.
+The pictures on the wagons are the link pictures of the projects themselves.
 
 Type, SIL Open Font License 1.1
-  Bricolage Grotesque. Copyright 2022 The Bricolage Grotesque Project Authors (github.com/ateliertriay/bricolage)
-  Courier Prime. Copyright 2015 The Courier Prime Project Authors (github.com/quoteunquoteapps/CourierPrime)
-  Instrument Serif. Copyright 2022 The Instrument Serif Project Authors (github.com/Instrument/instrument-serif)
+  DynaPuff. Copyright 2021 The DynaPuff Project Authors (github.com/googlefonts/dynapuff)
+  EB Garamond. Copyright 2017 The EB Garamond Project Authors (github.com/octaviopardo/EBGaramond12)
 
 Code
   three.js, MIT. Copyright three.js authors

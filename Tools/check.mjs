@@ -1,33 +1,32 @@
-// Plays the built page: node Tools/check.mjs [url]      (npm run build && npm run preview first; default http://127.0.0.1:5331/)
-// Four silent browsers at once walk, hop and quack from the desk to the far end and over the rewind: a laptop, the inside of a folding phone, and a
-// phone both ways up. Fails on any error, any missing file, a room nobody gets to, a résumé that stays empty, a button too small for a thumb, or a
-// caption that lies on the buttons or on the shelf where the duck walks. A bit more than a minute.
+// Plays the built page in silent headless browsers, knowing nothing about its insides:  npm run build && npm run preview &  npm run check
+// Somebody who only ever jumps still reaches the end, because nobody can lose. About a minute.
 import { chromium } from 'playwright'
-import { readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-const url = process.argv[2] ?? 'http://127.0.0.1:5331/', PW = homedir() + '/Library/Caches/ms-playwright/', SHELL = PW + readdirSync(PW).filter((d) => d.startsWith('chromium_headless_shell')).sort().at(-1) + '/chrome-headless-shell-mac-arm64/chrome-headless-shell'
-const ROOMS = ['Zoom', 'Typeface', 'Houzz', 'Yahoo', 'CHOCOLABS', 'Dcard', 'Sparks Lab', 'After hours']
-const b = await chromium.launch({ headless: true, executablePath: SHELL, args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist'] })
-const bad = (await Promise.all([[1512, 826], [951, 537, 1], [402, 712, 1], [874, 340, 1]].map(async ([w, h, touch]) => {
-  const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch })).newPage(), errs = new Set(), seen = new Set()
-  p.on('pageerror', (e) => errs.add(e.message)); p.on('console', (m) => m.type() === 'error' && errs.add(m.text())); p.on('response', (r) => r.status() >= 400 && errs.add(`${r.status()} ${r.url()}`))
-  await p.goto(url); await p.waitForFunction(() => !document.body.classList.contains('loading'), null, { timeout: 30000 }); await p.click('#go')
-  await p.keyboard.down('ArrowRight')
-  const end = Date.now() + 110000, small = new Set(); let n = 0, lines = 0
-  while (Date.now() < end && !seen.has('After hours')) {
-    await p.waitForTimeout(450); if (++n % 2) await p.keyboard.press('x'); else if (n % 3 === 0) await p.keyboard.press('Space')
-    const s = await p.evaluate(() => {
-      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }, cap = document.querySelector('#caption p.in'), said = !!cap, words = cap ? [...cap.children].map(box) : []
-      const btn = [...document.querySelectorAll('#home, #paper, #sound, #pads button')].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map((e) => [e.id || e.dataset.pad, ...box(e)]).filter((r) => r[3] - r[1])
-      return { title: document.querySelector('#title').textContent, said, words, btn }
-    })
-    for (const r of ROOMS) if (s.title.startsWith(r)) seen.add(r)
-    for (const [id, l, t, r, m] of s.btn) { if (Math.min(r - l, m - t) < 48) small.add(`${id} is ${Math.round(r - l)}×${Math.round(m - t)}`); if (s.said) for (const q of s.words) if (q[0] < r - 2 && q[2] > l + 2 && q[1] < m - 2 && q[3] > t + 2) small.add(`the caption lies on ${id}`) }
-    if (s.said) { lines++; for (const q of s.words) if (q[0] < -1 || q[2] > w + 1 || q[3] > h + 1) small.add('the caption runs off the screen') }
-  }
-  await p.keyboard.up('ArrowRight')
-  const c = parseInt(await p.textContent('#count')), missing = ROOMS.filter((y) => !seen.has(y))
-  small.forEach((e) => errs.add(e)); if (missing.length) errs.add('never got to ' + missing.join(', ')); if (c < 14) errs.add(`only ${c} things found`); if (lines < 12) errs.add(`only ${lines} captions seen`)
-  console.log(`${w}×${h}: ${c} found, ${seen.size} rooms, ${lines} captions${errs.size ? '\n  ' + [...errs].join('\n  ') : ', no errors'}`); return errs.size
-}))).some(Boolean)
-await b.close(); process.exit(bad ? 1 : 0)
+const URL = process.argv[2] ?? 'http://127.0.0.1:5331/', PW = homedir() + '/Library/Caches/ms-playwright/', dir = existsSync(PW) && readdirSync(PW).filter((d) => d.startsWith('chromium_headless_shell')).sort().at(-1), exe = dir ? `${PW}${dir}/chrome-headless-shell-mac-arm64/chrome-headless-shell` : undefined
+mkdirSync('.cache/shots', { recursive: true })
+const b = await chromium.launch({ headless: true, executablePath: exe && existsSync(exe) ? exe : undefined, args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const bad = []
+async function visit(name, w, h, touch, f) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), p = await c.newPage(); p.setDefaultTimeout(9000)
+  p.on('pageerror', (e) => bad.push(`${name}: ${e.message.slice(0, 200)}`)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && bad.push(`${name}: ${m.text().slice(0, 200)}`)); p.on('response', (r) => r.status() >= 400 && bad.push(`${name}: ${r.status()} ${r.url()}`))
+  const js = (g, ...a) => p.evaluate(g, ...a), state = (s, ms = 30000) => p.waitForFunction((x) => document.body.dataset.state === x, s, { timeout: ms }), wait = (ms) => p.waitForTimeout(ms), ok = (t, what) => { if (!t) bad.push(`${name}: ${what}`) }
+  const shot = (n) => p.screenshot({ path: `.cache/shots/check_${name}_${n}.jpg`, type: 'jpeg', quality: 85 }), stop = (i) => js((k) => { document.querySelector('#b-map').click(); [...document.querySelectorAll('#map li button')].at(k).click() }, i)
+  const t0 = Date.now(); try { await p.goto(URL); await state('title'); await f({ p, js, state, wait, ok, shot, stop }) } catch (e) { bad.push(`${name}: ${e.message.slice(0, 200)}`) } console.log(name, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await c.close()
+}
+const text = (js, q) => js((s) => document.querySelector(s).textContent, q)
+await Promise.all([
+  visit('start', 951, 537, true, async ({ js, state, wait, ok, shot }) => { // the button, the office, the first page
+    await wait(500); await shot('title'); await js(() => document.querySelector('#go').click()); await state('intro'); await state('run', 12000); await wait(5000); await shot('page'); ok(/\d/.test(await text(js, '#n-birds')), 'no counter')
+    await js(() => document.querySelector('#b-cv').click()); await wait(400); ok(await js(() => getComputedStyle(document.querySelector('#cv')).visibility === 'visible' && document.querySelectorAll('#cv .projects li').length === 10), 'the résumé does not open'); await shot('cv'); await js(() => document.querySelector('#cv .x').click())
+  }),
+  visit('end', 1440, 700, false, async ({ p, js, state, wait, ok, shot, stop }) => { // the last company, the end of the page, the parade, the noodles
+    await stop(7); await state('run'); for (let i = 0; i < 60 && (await js(() => document.body.dataset.state)) === 'run'; i++) { await p.keyboard.press('Space'); await wait(500) }
+    await state('end', 25000); await wait(700); await shot('end'); await js(() => document.querySelector('#after').click()); await state('parade'); await wait(1500)
+    for (let i = 0; i < 10; i++) { ok((await text(js, '#float h2')).length > 3, 'an empty card'); if (i % 4 === 1) await shot('float' + i); await js(() => document.querySelector('#next').click()); await wait(900) } await state('end'); await wait(1500); await shot('home')
+  }),
+  ...[[1, 402, 712], [4, 874, 340]].map(([from, w, h]) => visit('stops' + from, w, h, true, async ({ js, state, wait, ok, shot, stop }) => { // three companies each
+    for (let i = from; i < from + 3; i++) { await stop(i - 1); await wait(600); await state('run'); for (let k = 0; k < 9; k++) { await js(() => { const b = document.querySelector('[data-do=jump]'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })); setTimeout(() => dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })), 200) }); await wait(1100) } await shot('stop' + i) }
+  })),
+])
+await b.close(); for (const x of new Set(bad)) console.log('✗', x); console.log(bad.length ? 'not good' : 'all good'); process.exit(bad.length ? 1 : 0)

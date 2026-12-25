@@ -1,43 +1,55 @@
-"""Takes of the music → loops nobody hears the seam of: uv run -q --with numpy --with scipy python Tools/audio/loop.py [name…]
-.cache/music/<take>.wav → public/audio/m/<name>.mp3 + src/music.json (length of one round in seconds).
-The end is looked for near `end`, where what would follow sounds most like the beginning, a whole number of beats later. The file holds
-the loop with a bit of itself on both sides, so an MP3 decoder may shift it as it likes: the page loops from .1 to .1 + length."""
+"""A take of the music -> a loop nobody hears the seam of: uv run -q --with numpy --with scipy python Tools/audio/loop.py name=take [name=take…]  (take@4: the round starts 4 bars in)
+.cache/music/<take>.wav -> public/audio/m/<name>.mp3 + src/music.json {name:{bpm,start,end,beat0}} (seconds in the file).
+A cover keeps the guide's clock (Tools/audio/tune.py), so the loop is a whole number of bars; its first bar is blended with what the
+take plays after the last one (the guide repeats its head there). The downbeat and the tempo are measured on the take."""
 import json, os, subprocess, sys
 import numpy as np
 from scipy.signal import stft
 SR = 44100; PAD = .1; OUT = 'public/audio/m'
-T = dict(caper=('caper-12', 112, 72, 3.0), waddle=('waddle-11', 118, 50, 3.0), office=('office-23', 100, 28.8, 1.6), after=('after-11', 96, 78, 0), credits=('credits-11', 92, 63, 4.0))
-def rd(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, stdin=subprocess.DEVNULL).stdout, np.float32).reshape(-1, 2).astype(float)
-def feat(m):
-    f, t, Z = stft(m, SR, nperseg=2048, noverlap=2048 - 441); S = np.abs(Z); e = np.geomspace(60, 12000, 41); B = np.array([S[(f >= a) & (f < max(b, a + 25))].mean(0) if ((f >= a) & (f < max(b, a + 25))).any() else np.zeros(S.shape[1]) for a, b in zip(e, e[1:])]); return np.log1p(60 * B / B.max())      # 100 frames a second
-def beat(F, bpm):
-    o = np.maximum(0, np.diff(F, axis=1)).sum(0); o -= o.mean(); a = np.correlate(o, o, 'full')[len(o) - 1:]; L = np.arange(20, 900); ref = 6000 / bpm; best = max(np.arange(ref * .94, ref * 1.06, .02), key=lambda p: sum(np.interp(p * k, np.arange(len(a)), a) for k in (1, 2, 4, 8, 16, 32))); return best / 100
-def one(n):
-    f, bpm, end, wide = T[n]; x = rd(f'.cache/music/{f}.wav')
-    if not wide: y = x[:int(end * SR)].copy(); k = int(3.5 * SR); y[-k:] *= np.linspace(1, 0, k)[:, None] ** 1.6; return save(n, y, 'fades out and starts again')      # no two places of this take sound alike
-    m = x.mean(1); F = feat(m); b = beat(F, bpm); on = np.maximum(0, np.diff(F, axis=1)).sum(0); s0 = int(np.argmax(np.abs(m) > .02) / SR * 100)
-    W = int(b * 8 * 100); best = None
-    for s in range(s0, s0 + int(b * 4 * 100), 1):
-        if on[s - 2 if s > 2 else 0:s + 3].max() < np.percentile(on, 82): continue
-        for k in range(int((end - wide) / b), int((end + wide) / b) + 1):
-            if k % 4: continue
-            for j in range(-2, 3):
-                e = int(round(s + k * b * 100)) + j
-                if e + W > F.shape[1]: continue
-                A, C = F[:, s:s + W].ravel(), F[:, e:e + W].ravel(); q = np.corrcoef(A, C)[0, 1] - .35 * np.abs(F[:, max(0, e - 12):e].mean() - F[:, max(0, s - 12):s].mean() if s > 12 else 0)
-                if best is None or q > best[0]: best = (q, s, e, k)
-    q, s, e, k = best; a, z = s * 441, e * 441; w = 3000; ref = m[a:a + 12000]
-    z = max(range(z - 660, z + 661, 3), key=lambda p: np.dot(m[p:p + 12000], ref) / (np.linalg.norm(m[p:p + 12000]) + 1e-9)); a = max(0, a - 220); z -= 220 if s else 0
-    y = x[a:z].copy(); xf = int(.045 * SR); g = np.linspace(0, 1, xf)[:, None]; y[:xf] = x[a:a + xf] * np.sin(g * np.pi / 2) + x[z:z + xf] * np.cos(g * np.pi / 2)
-    return save(n, y, f'from {a / SR:5.2f} to {z / SR:6.2f} s, {k} beats at {60 / b:.1f}, likeness {q:.2f}')
-def save(n, y, how):
-    p = int(PAD * SR); L = len(y); y = np.concatenate([y[-p:], y, y[:p * 2]])
-    r = subprocess.run(['ffmpeg', '-v', 'info', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], input=y.astype(np.float32).tobytes(), capture_output=True).stderr.decode(); I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i']); G = -18 - I; y *= 10 ** (G / 20); pk = np.abs(y).max(); y *= min(1, .97 / pk)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', f'{OUT}/{n}.mp3'], input=y.astype(np.float32).tobytes())
-    os.makedirs('.cache/hear', exist_ok=True); t = np.concatenate([y[p + L - 9 * SR:p + L], y[p:p + 7 * SR]]).mean(1); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '24000', f'.cache/hear/seam-{n}.wav'], input=t.astype(np.float32).tobytes())
-    print(f'{n:8s} {how}, {os.path.getsize(f"{OUT}/{n}.mp3") // 1024} kB', flush=True); return n, round(L / SR, 5)
+SPEC = dict(title=(100, 32, '96k'), edge=(75, 16, '96k')); DEFAULT = (150, 40, '112k')      # bpm, bars in a round, bitrate
+def rd(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, stdin=subprocess.DEVNULL, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
+def onsets(m):
+    """how much gets louder, 200 times a second"""
+    f, t, Z = stft(m, SR, nperseg=1024, noverlap=1024 - 220, boundary=None); S = np.log1p(80 * np.abs(Z) / (np.abs(Z).max() + 1e-9)); o = np.maximum(0, np.diff(S, axis=1)).sum(0); o = np.concatenate([[o[0]], o]); return np.maximum(0, o - np.convolve(o, np.ones(80) / 80, 'same'))
+HOP = 220 / SR
+def tempo(o, bpm):
+    a = np.correlate(o, o, 'full')[len(o) - 1:]; ref = 60 / bpm / HOP; P = np.arange(ref * .97, ref * 1.03, .01); return 60 / (max(P, key=lambda p: sum(np.interp(p * k, np.arange(len(a)), a) for k in (4, 8, 16, 32, 64))) * HOP)
+def phase(o, g):
+    """how far the take runs behind the guide, seconds (a cover keeps the clock: chroma agrees at 0, so only look close by)"""
+    n = min(len(o), len(g), int(20 / HOP)); best = max(range(-int(.1 / HOP), int(.12 / HOP)), key=lambda l: float(np.dot(o[max(0, l):n + l], g[max(0, -l):n][:len(o[max(0, l):n + l])]))); return best * HOP
+def tuning(m):
+    """cents off concert pitch, and the loudest pitch classes"""
+    f, t, Z = stft(m, SR, nperseg=8192, noverlap=4096); S = np.abs(Z); sel = (f > 110) & (f < 2000); S = S[sel]; f = f[sel]; k = (S[1:-1] > S[:-2]) & (S[1:-1] >= S[2:]) & (S[1:-1] > .08 * S.max())
+    i, j = np.where(k); i = i + 1; a, b, c = np.log(S[i - 1, j] + 1e-9), np.log(S[i, j] + 1e-9), np.log(S[i + 1, j] + 1e-9); d = .5 * (a - c) / (a - 2 * b + c); hz = f[i] + d * (f[1] - f[0]); w = S[i, j]; midi = 69 + 12 * np.log2(hz / 440)
+    z = np.sum(w * np.exp(2j * np.pi * midi)); cents = np.angle(z) / (2 * np.pi) * 100; chroma = np.bincount(np.round(midi - cents / 100).astype(int) % 12, w, 12); return cents, chroma / chroma.sum()
+def lufs(x):
+    r = subprocess.run(['ffmpeg', '-v', 'info', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stderr.decode(); return float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i'])
+def one(name, take):
+    take, _, later = take.partition('@'); bpm, bars, br = SPEC.get(name, DEFAULT); x = rd(f'.cache/music/{take}.wav'); m = x.mean(1); o = onsets(m)
+    g = rd(f'.cache/music/guide/{name}.wav').mean(1); b = tempo(o, bpm); lag = phase(o, onsets(g)); cents, chroma = tuning(m)
+    if abs(b - bpm) > .6: print(f'!! {name}: {b:.2f} BPM, wanted {bpm}')
+    L = bars * 4 * 60 / b; n = int(round(L * SR)); s = max(0, int(round(lag * SR))); xf = int(.14 * SR)
+    if later: s += int(round(int(later) * 4 * 60 / b * SR))      # start the round this many bars in; its end then flows from the bar before
+    have = len(x) - s - n
+    if later and have < xf:
+        y = x[s:s + n].copy(); w = np.linspace(0, 1, xf)[:, None] * np.pi / 2; y[-xf:] = y[-xf:] * np.cos(w) + x[s - xf:s] * np.sin(w); return finish(name, take, x, y, s, n, b, lag, br, bars, cents, chroma, x[s:s + xf])
+    if have < xf: raise SystemExit(f'!! {name}: take too short to loop ({have / SR:.2f} s left)')
+    y = x[s:s + n].copy(); w = np.linspace(0, 1, xf)[:, None]; tail = x[s + n:s + n + xf]; same = name == 'edge'; y[:xf] = x[s:s + xf] * (w if same else np.sin(w * np.pi / 2)) + tail * (1 - w if same else np.cos(w * np.pi / 2))
+    finish(name, take, x, y, s, n, b, lag, br, bars, cents, chroma, tail)
+def finish(name, take, x, y, s, n, b, lag, br, bars, cents, chroma, tail):
+    rms = lambda a: 20 * np.log10(np.sqrt(np.mean(a ** 2)) + 1e-9); bar = int(n / bars)
+    seamdb = (rms(y[-bar:]), rms(y[:bar]), rms(tail))
+    p = int(PAD * SR); z = np.concatenate([y[-p:], y, y[:p * 2]])
+    z *= 10 ** ((-18 - lufs(z)) / 20); top = 10 ** (-1.5 / 20)
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    g_ = np.minimum(1, top / (np.abs(z).max(1) + 1e-12)); g_ = uniform_filter1d(minimum_filter1d(g_, int(.008 * SR)), int(.006 * SR)); z = np.clip(z * g_[:, None], -top, top)
+    os.makedirs(OUT, exist_ok=True); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', br, f'{OUT}/{name}.mp3'], input=z.astype(np.float32).tobytes(), check=True)
+    os.makedirs('.cache/hear', exist_ok=True); seam = np.concatenate([z[p + n - 8 * SR:p + n], z[p:p + 8 * SR]]).mean(1); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '24000', f'.cache/hear/seam-{name}.wav'], input=seam.astype(np.float32).tobytes(), check=True)
+    J = 'src/music.json'; M = json.load(open(J)) if os.path.exists(J) else {}
+    M[name] = dict(bpm=round(b, 2), start=PAD, end=round(PAD + n / SR, 5), beat0=round(PAD + max(0, lag - (s - (int(round(s / (4 * 60 / b * SR))) * 4 * 60 / b * SR)) / SR), 3))
+    with open(J + '.tmp', 'w') as f: json.dump(M, f, separators=(',', ':'))
+    os.replace(J + '.tmp', J)
+    N = 'C C# D D# E F F# G G# A A# B'.split(); top3 = ' '.join(N[i] for i in np.argsort(chroma)[::-1][:5])
+    print(f'{name:10s} {take}: {b:.2f} BPM, downbeat {lag:+.3f} s, {cents:+.0f} cents, loudest notes {top3}, loop {n / SR:.2f} s; last bar {seamdb[0]:.1f} dB, first {seamdb[1]:.1f}, after {seamdb[2]:.1f}; {os.path.getsize(f"{OUT}/{name}.mp3") // 1024} kB', flush=True)
 if __name__ == '__main__':
-    import multiprocessing as mp
-    R = json.load(open('src/music.json')) if os.path.exists('src/music.json') else {}
-    with mp.Pool(5) as p: R.update(p.map(one, sys.argv[1:] or list(T)))
-    json.dump(dict(sorted(R.items())), open('src/music.json', 'w'))
+    for a in sys.argv[1:]: one(*a.split('='))

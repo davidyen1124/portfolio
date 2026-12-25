@@ -1,60 +1,95 @@
-# The Shelf: David Yen's portfolio as a sideways game
+# Run, David!
 
-**One line.** A career stands on one very long shelf. You are a rubber duck, a flock of baby ducks follows you, and every company's
-corner is a toy that does what the company does.
+A sideways chase that is also David's résumé. David is a small monkey with enormous eyes. Every recruiter in the world is an
+ostrich in a blazer. They are far too friendly, they have business cards, and they want to talk for fifteen minutes. He runs,
+through the worlds of everything he has ever worked on, newest job first, and his résumé falls out of his backpack page by page.
+Every page he catches back is a true fact about his work, and what it says happens to the world right there. Every page he
+catches also impresses the ostriches, so more of them come: 1, 3, 12 … 3,214.
 
-**First ten seconds.** D-A-V-I-D-Y-E-N in heavy enamel letters, a rubber duck beside it. Press Play, walk right, the letters fall over and
-baby ducks burst out of them. A kid's voice: "Oopsie. That was his name. BABIES!" Six keycaps (TS, React, Next, Node, Python, AWS) are
-trampolines, the laptop types what is walked on until it says IT WORKS!, and the bubble tea makes everybody fast.
+He picked it on 2026-12-24 ("i really like the story"). It replaces the duck shelf completely. What he asked for: 3D, sideways,
+the picture-book animals of his Big Linda game with even bigger eyes, chaotic, adventurous, funny, a monkey as the hero (his
+Chinese zodiac sign), the résumé facts, and his newest side projects.
 
-**Second version, December 2026, from David's notes.** No damage bill, no gags that have nothing to do with a job (Mom's phone call, HR,
-the cookie banner). Every room is rebuilt around two questions: what does the company do, and what did David do there? One voice, an
-American kid. Captions light up word by word and lie on the front edge of the shelf, never on the duck. Big buttons.
+## The look
+- Animals are drawn: gouache colour, crayon grain, a wobbling ink line that is redrawn seven times a second. Eyeballs are half the
+  face, the pupils are tiny. They act with their eyes, necks and tails.
+- The worlds are real: scanned things and materials (Poly Haven), light baked in Cycles. Never painted, never a gradient box.
+- What an animal holds or wears is drawn too (business cards, lanyards, noodle cup, bananas, backpack, résumé pages).
 
-**Borrowed and not.** A walkable résumé exists as a genre (Robby Leonardi's 2D one, Bruno Simon's 3D car). Not from them: a real shelf with
-scanned objects, a talking seven-year-old duck, babies with bodies that climb onto its head and get thrown at things, and every résumé
-number acted out by an object.
+## The cast
+- **David**: Formosan macaque kid, 1.35 m with ears. Brown fur, peach face, yellow hoodie, red backpack, very long tail. He runs on two legs, jumps like
+  a flea, hangs by his tail. Voice: American kid.
+- **Janet**: the head recruiter. 2.5 m of ostrich, navy blazer, pearl-pink neck, lanyard, tuft with a hair clip. Never angry. That is the scary part.
+- **The ostriches**: the same bird with other tufts, ties, sizes, lampshades. Neck physics. They run, flap, trip, pile up, bow, photograph, hand out cards.
+- **Locals**: goats (Typeface), moose movers (Houzz), hippo accountants (Yahoo), frogs (CHOCOLABS), owls (Dcard), a tortoise (Sparks Lab), a cat (his cat Momo, after hours).
 
-## How it plays
-| | Desktop | Phone |
-|---|---|---|
-| Walk | ← → or A D, or scroll | ◀ ▶, or swipe |
-| Jump (twice) | Space, ↑, W | ⌃ |
-| Quack (hold for a bigger one) | X or Enter | the duck button |
-| Throw a baby duck at it | click it | tap it |
-| Grab | drag anything, the duck too | drag |
-
-- A quack is a real push on everything near. Every fact found bursts into more babies and confetti (30 at most on a phone, 54 on a desk).
-- Every quarter of a minute something happens that happens to every engineer: a bug to chase, the servers go down (and so does gravity), a
-  Friday release, traffic, scaling up, dark mode, a memory leak (`src/chaos.ts`).
-- The résumé counter opens the whole résumé as a normal page at any time. Nothing is locked, nobody has to play.
-
-## Units
-1 u = 10 cm. The duck is 1.15 u tall. The lane the duck walks is z = 0; rooms run z −5 (wall) … +2.4 (front edge).
-A room is a cubby of the shelf: board, back wall, a divider on each side with a duck-sized arch.
-
-## The rooms, left to right
-| id | x | the company | what David did there, as a toy |
+## Playing
+He runs by himself, left to right. Three things to do, three big buttons (phones), keys on a laptop:
+| | Button | Keys | What |
 |---|---|---|---|
-| after1–3 | −124 … −34 | After hours: his side projects, one exhibit each | each one does its thing and offers its link |
-| end | −34 … 0 | David | résumé on a clipboard, an envelope to write to him, trophies, diploma, a giant HIRE DAVID button and its party |
-| now | 0 … 30 | David | his tools are trampolines, his laptop ships |
-| zoom | 30 … 56 | video calls: the duck is on the big screen, live | ZOOM IN and ZOOM OUT resize the duck. Video SDK: MORE, FLIP, COLOR change the call. Meeting SDK: calls appear in the TV, the laptop, the phone. What he does there stays TOP SECRET |
-| typeface | 56 … 84 | A.I. that makes ads: MAKE AN AD throws duck ads | the clamp crushes bundle.js by 65 %, `build` turns an hour into two seconds, the stamp ships twice, the plug connects Canva, cursors draw on the shared canvas |
-| houzz | 84 … 112 | homes: a sofa, frames, a garden | one search box finds everything (and throws it), kitchen islands rebuild the feed, frames load early, A/B swaps the wall in one click |
-| yahoo | 112 … 140 | ads and numbers | the odd one out on the dashboard is a rat, the cannon delivers reports twice as fast, five groups sort themselves |
-| choco | 140 … 166 | apps, no chocolate | nine of ten squares are covered, the iMusee record goes 1,000 → 10,000, the Express train takes everybody along |
-| dcard | 166 … 192 | college friends at midnight | ×10 turns 300 users into 3,000, one bell rings in three zones, the post viewer doubles page views, the watch takes a second off |
-| sparks | 192 … 220 | his own Android apps | four phones fall like dominoes, the counter runs to 150,000 and it rains phones, a guzheng to jump on, two first prizes, and ◀◀ |
+| Jump | right thumb | Space, ↑, W, click | hold = higher; pressed near a hook = tail grabs it and swings; again = let go |
+| Slide | left thumb | ↓, S | under things; in the air = stomp down fast |
+| Banana | over the jump button | X, B, Enter | throws a peel behind: ostriches slip and pile up. Bunches lie around |
 
-Rewind: the ◀◀ key (its arrows point left, the way the duck flies) throws you back through every company, 2012 → now, into After hours. After hours leads to the end, the end leads
-to the start. Walking left from the start finds the contact desk at once.
+- Nobody dies. Bumping into something costs speed and the ostriches come closer. When they reach him they bury him in hugs and cards, read a page
+  aloud, and he pops out of the top, ahead again. A fall ends on somebody's back or in somebody's cap, and up he goes.
+- Forgiving: late jumps count (coyote time), early ones too, corners are round, pages are pulled in when near.
+- Pages: 25 white ones (facts), 3 gold ones (awards) on harder routes. HUD: pages, ostriches behind him, Résumé, sound, map (jump to any company).
+- One big paper card at the top says the fact, never over the action. Captions in the ground band, word by word.
+- The résumé itself is one button away at any time, complete without playing.
 
-## Voice
-One duck, about seven, American. Short words, big feelings, true numbers. It says what the company does or what David did there, and it
-follows only from what just happened. No real child was recorded: the voice is designed and spoken by a model on the Mac (`Tools/audio/kid.py`).
+## Between two worlds: the page
+He bursts through paper and runs along a giant printed résumé page standing on the edge of the world: company name four metres high, role, years.
+Ink footprints. Nothing to dodge, one joke. The next world comes in behind the page. Newest first: "It goes backwards. That's how résumés work."
 
-## Screen
-Top left the name; middle the company and its years, only while you walk in; right the résumé counter and sound. Under it a paper label
-with the fact you just earned, and on the left a link when an exhibit has one. The caption: three or four words at a time, the one being
-said in yellow. On a phone four buttons of 88 px in one row, the caption between them (above them when the phone is upright).
+## The worlds (30–40 s each). Every fact is caused by a page, every gag follows from the fact
+**0 · 2 a.m., the office.** Title screen. The monkey eats noodles at his laptop. The door opens, a very long neck comes in: "Hiii! David? Quick question!"
+Behind her, thirty pairs of eyes in the dark. He jumps out of the window. (First tap of Run!)
+
+**1 · Zoom, 2025 to now: The Meeting.** Rooftops at night. Video-call boxes float between the roofs and are the platforms; the animals in them are in a meeting
+and he runs across it. `meeting` (Meeting SDK: Zoom meetings inside other people's web apps): a call box sails into a hole in a rooftop browser window, clunk.
+`video` (Video SDK: video, audio, screen share, your own buttons): giant loose buttons rain down as steps: camera, mic, share. `redacted`: black bars fall out of
+the sky, slide under: "I can't talk about it." Red MUTE button as big as a trampoline: every ostrich goes silent, beaks still flapping. Router with one bar: they freeze
+in mid-stride, square and blocky, then all catch up at once. Crane hooks. The boxes: goat "You're on mute", moose asleep, hippo too close to the camera, owl upside
+down, a box with only an empty chair.
+
+**2 · Typeface, Nov 2023 to 2025: The Press.** A warehouse of giant letterpress machines. `js` (65% off the JavaScript bundle): the press comes down on the bale marked JS, and on
+David: flat as a sheet he slides through a slot where no ostrich fits; they pile up like a car crash; pop, he is round again. `build` (60 minutes to 2 seconds): a conveyor that crawls under a clock;
+he stomps the button and it fires him across the hall. `releases` (twice as often): the SHIPPED stamp, thump … thump, then twice as fast. TYPEFACE in letters
+as tall as a house, falling like dominoes, he runs along the top. `canva` (Canva plugin, closed a deal): a plug the size of a cow, he rides it into the socket, the shutter opens.
+`canvas` (infinite canvas, everybody edits at once): floor of dotted paper, giant cursors with name tags drag blocks into place under his feet, and drag ostriches away.
+`sockets` (WebSockets connect only when needed, error spikes ended): red spikes everywhere until the plug is pulled, then flowers. Goats eat the paper. Gold: Typeface Hackathon 2024.
+
+**3 · Houzz, Sep 2021 to Jun 2023: Moving Day.** Sunny suburb. The rooms fall out of the sky. `search` (All Results): a search box as big as a bus, he headbutts it: a sofa, a tub, a fridge, a chandelier, all results. `feed`
+(reusable parts): five identical kitchen islands land as a staircase, "Same one. Again. Again." `lcp` (photo pages show their photo sooner): a photo the size of a house
+is a blur of squares, snap, sharp, and it is of him, running. `ab` (experiments in one click): lever, every house turns round and is another house; again: back. Sofas bounce, tubs slide, a chandelier swings,
+moose movers drink coffee on the falling sofa and drop pianos politely.
+
+**4 · Yahoo, Feb 2017 to Sep 2021: The Report Mine.** Desert canyon, filing cabinets in the rock like fossils. Mine carts made of filing cabinets. `async` (batch to async, half the time): one endless wagon that waits for everybody; he hits
+the lever and it splits into ten small carts that shoot off by themselves. `cohort` (self-serve cohort reports): a gate that sorts ostriches: tall, short, wearing a lampshade. `anomaly`
+(finds the odd one out in minutes): forty boulders, one has nostrils: a hippo. She was asleep. Billboards to duck under (ads for everybody). Rock pillars that are a bar chart, up and to the right.
+
+**5 · CHOCOLABS, Jul 2014 to Apr 2015: No Chocolate.** Taipei lane in the rain at dusk. A giant chocolate box with a frog in it: "No chocolate. Apps." `coverage` (90% test coverage): ten awnings, nine hold, a frog tests each with a
+stamp; the tenth does not. `express` (Express): the roof of the express train. `imusee` (iMusee, a music app, 1,000 to 10,000 users): frogs with headphones jump on the beat, a few,
+then all of them: rhythm trampolines. "V.S.": two frogs argue whether pineapple belongs on it.
+
+**6 · Dcard, Dec 2013 to Nov 2015: 3,000 Owls.** Midnight forest gorge. All owls are students, awake, on their phones. `growth` (300 to 3,000): the rope bridge is full of owls; then it is ten times as full. `modal`
+(modal viewer doubled page views): a window pane drops into the bridge, the ostriches cannot find the X. `second` (one second off every render): he runs over a clock and everything jumps ahead by one second.
+`push` (push notifications in three zones): three bells, three zones light up. Tail swinging on lanterns over the gorge.
+
+**7 · Sparks Lab, Sep 2012 to Nov 2015: 150,000 Installs.** Snowy mountain. `apps` (four published Android apps), `installs` (150,000+): an avalanche of phones, he surfs it on a guzheng. A very calm tortoise on an office chair rolls beside
+him: "Where do you see yourself in five years?" Gold: Mobile Hero 2012 (Chinese Band), IDEAS Show 2013 (Friendly Restaurant Taipei).
+
+**8 · Before 2012.** The page is white. `school` (Tamkang University, B.S. Computer Science, 2015). The page ends. 3,214 ostriches. He turns round: "WHAT do you want?" Janet: "Your email?" They have been standing on it the whole time:
+davidyen1124@gmail.com, eight metres tall. Buttons: email, PDF, GitHub. "Oh. … That's it?" "That's it!" and they all cheer.
+
+**9 · After hours.** The page lies on his desk, in the office from the start. The ostriches carry him along it, past the keyboard, the lamp and the noodle cup, in a parade: ten floats, one per side project, each with a real picture of it and somebody
+acting it out. Tap a float: it opens. At the end he is back in the chair with his noodles. The door opens …
+
+## Sound
+One tune for the whole chase in ten arrangements (one per world) at one tempo, so they cross on the beat. Effects are CC0 recordings. Voices are made on this Mac.
+Music ducks under speech. Quiet between things: no loop of footsteps, no hum.
+
+## Quality
+60 pictures a second on his phones. One quality setting that measures the device (resolution, shadow size, how many ostriches), never another look.
+Worlds load ahead while he runs; everything is warmed (programs, pictures) before it is seen.

@@ -1,0 +1,12 @@
+// Records what the page sounds like while a bot plays, silently.  node Tools/mix.mjs <stop|-1 = from the button> <seconds> out.webm
+import { chromium } from 'playwright'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+const [stop, secs, out, base] = process.argv.slice(2), PW = homedir() + '/Library/Caches/ms-playwright/', d = readdirSync(PW).filter((x) => x.startsWith('chromium_headless_shell')).sort().at(-1)
+const b = await chromium.launch({ headless: true, executablePath: `${PW}${d}/chrome-headless-shell-mac-arm64/chrome-headless-shell`, args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const p = await (await b.newContext({ viewport: { width: 951, height: 537 }, hasTouch: true, isMobile: true })).newPage(); p.on('pageerror', (e) => console.log('PAGE', e.message)); const js = (f, ...a) => p.evaluate(f, ...a)
+await p.goto(base ?? 'http://127.0.0.1:5330/'); await p.waitForFunction(() => document.body.dataset.state === 'title', null, { timeout: 60000 }); await js(readFileSync('Tools/bot.js', 'utf8')); await js(() => window.bot())
+await js(async () => { const n = performance.getEntriesByType('resource').map((e) => e.name).filter((x) => x.includes('/src/sound.ts')).at(-1), { sound } = await import(n); window.S = sound; sound.unlock(); const s = sound.ctx.createMediaStreamDestination(); let q = sound.out; const real = AudioNode.prototype.connect; void real; sound.out.connect(s); window.parts = []; const r = (window.rec = new MediaRecorder(s.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 160000 })); r.ondataavailable = (e) => parts.push(e.data); r.start(1000); window.said = []; const t0 = performance.now(), old = sound.onLine; sound.onLine = (l, w) => { if (l) said.push([((performance.now() - t0) / 1000).toFixed(1), l.who, l.text]); old(l, w) } })
+await js((k) => { window.botOn = true; if (k < 0) document.querySelector('#go').click(); else { document.querySelector('#b-map').click(); [...document.querySelectorAll('#map li button')].at(k).click() } }, +stop)
+await p.waitForTimeout(+secs * 1000)
+const b64 = await js(() => new Promise((ok) => { rec.onstop = async () => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob(parts)) }; rec.stop() })); writeFileSync(out, Buffer.from(b64, 'base64')); console.log(JSON.stringify(await js(() => said))); await b.close()

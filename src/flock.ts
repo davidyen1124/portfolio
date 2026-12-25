@@ -1,103 +1,67 @@
-// Small things by the dozen: users, cookies of data, lemons, bugs. Each one is a real body; all of them are one draw call.
-import * as THREE from 'three'
-import { load, plain, roomEnv, scene, view } from './gfx'
-import { RAPIER, SMALL, crowds, world } from './phys'
-import { coarse, rnd } from './util'
+// The recruiters. They follow the way he took, hop over what he hopped over, slip on what he drops, and never lose their good mood.
+import { Color, Vector3 } from 'three'
+import { Actor } from './actor'
+import { fx } from './fx'
+import { view, Q } from './gfx'
+import type { Level, Plat } from './level'
+import type { Runner } from './runner'
+import { DEFS, type Herd } from './species'
+import { rgb } from './paint'
+import { abs, clamp, damp, max, min, pick, rand, sqrt } from './util'
 
-const M = new THREE.Matrix4(), S = new THREE.Vector3(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler()
-const NONE = new THREE.Matrix4().makeScale(0, 0, 0)
-export interface FlockOpts { scale?: number; /** Ball radius, or half height + radius for something that stands. */ r: number; h?: number; mass?: number; bounce?: number; slip?: number; life?: number; shadow?: boolean; tones?: string[]; /** The part of the model to use. */ part?: string }
-interface One { body: RAPIER.RigidBody; on: boolean; a: THREE.Vector3; b: THREE.Vector3; qa: THREE.Quaternion; qb: THREE.Quaternion; t: number; s: number }
-
-export const flocks = new Set<Flock>()
+const TIES = ['#d92c3a', '#2fa36b', '#8d49d6', '#f08a24', '#1f8fd6', '#d6408a', '#3b3b46', '#d9b11f']
+export class Bird {
+  a: Actor; x = 0; y = 0; z = 0; vx = 0; vy = 0; state: 'run' | 'air' | 'slip' | 'free' | 'stuck' = 'run'; t = 0; lag = rand(0, 1); hot = 0; seed = Math.random(); say = 0; shade = false; low = 0
+  constructor(public i: number, kind = 'ostrich') {
+    this.a = new Actor(kind); const a = this.a; a.scale = i === 0 ? 1.06 : rand(0.86, 1.08); a.hold = i % 3 !== 1 ? 'R' : ''; a.flap = i % 3 === 1 ? 1 : 0.15; a.glasses = i % 5 === 3; a.mood(pick(['eager', 'happy', 'eager', 'joy'] as const)); a.yaw = Math.PI / 2 - rand(0.5, 0.75); if (i === 0) a.mood('eager')
+    const p = a.def.pal.findIndex((c) => c[0] === '#d92c3a'); if (i && p >= 0) a.tint = { pal: p, c: new Color().copy(rgb(TIES[i % TIES.length])) }
+  }
+}
 export class Flock {
-  meshes: THREE.InstancedMesh[] = []
-  all: One[] = []
-  private next = 0
-  live = 0
-  scale: number
-  constructor(src: THREE.Object3D, public room: string, public n: number, public o: FlockOpts) {
-    this.scale = o.scale ?? 1
-    src.updateMatrixWorld(true)
-    const box = new THREE.Box3().setFromObject(src, true), mid = box.getCenter(new THREE.Vector3())
-    src.traverse((c) => {
-      const m = c as THREE.Mesh
-      if (!m.isMesh) return
-      const g = m.geometry.clone().applyMatrix4(m.matrixWorld).translate(-mid.x, -mid.y, -mid.z), mat = (m.material as THREE.MeshStandardMaterial).clone()
-      mat.envMap = roomEnv(room); if (mat.aoMapIntensity) mat.aoMapIntensity = 0.6
-      const i = new THREE.InstancedMesh(g, mat, n); i.castShadow = o.shadow !== false; i.receiveShadow = true; i.frustumCulled = false; i.count = n; i.visible = false
-      for (let k = 0; k < n; k++) { i.setMatrixAt(k, NONE); if (o.tones) i.setColorAt(k, new THREE.Color(o.tones[k % o.tones.length])) }
-      this.meshes.push(i); scene.add(i)
-    })
-    flocks.add(this); crowds.add(this)
-  }
-  static async of(model: string, room: string, n: number, o: FlockOpts) {
-    const g = await load(model), src = o.part ? g.getObjectByName(o.part)!.clone(true) : g.clone(true)
-    if (o.part) src.position.set(0, 0, 0)
-    return new Flock(src, room, n, o)
-  }
-  private make(): One {
-    const o = this.o, k = this.scale
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, -50, 0).setLinearDamping(0.1).setAngularDamping(0.6).setCcdEnabled(o.r * k < 0.16))
-    world.createCollider((o.h ? RAPIER.ColliderDesc.capsule(o.h * k, o.r * k) : RAPIER.ColliderDesc.ball(o.r * k)).setMass(o.mass ?? 0.1).setFriction(o.slip ?? 0.6).setRestitution(o.bounce ?? 0.4).setCollisionGroups(SMALL), body)
-    return { body, on: false, a: new THREE.Vector3(), b: new THREE.Vector3(), qa: new THREE.Quaternion(), qb: new THREE.Quaternion(), t: 0, s: 1 }
-  }
-  drop(x: number, y: number, z: number, vx = 0, vy = 0, vz = 0) {
-    if (this.all.length < this.n && this.all.every((o) => o.on)) this.all.push(this.make())
-    let i = this.all.findIndex((o) => !o.on); if (i < 0) { i = this.next; this.next = (this.next + 1) % this.n }
-    const o = this.all[i]; if (!o.on) this.live++
-    o.on = true; o.t = 0; o.s = 0.2; Q.setFromEuler(E.set(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)))
-    o.body.setEnabled(true); o.body.setTranslation({ x, y, z }, true); o.body.setRotation(Q, true); o.body.setLinvel({ x: vx, y: vy, z: vz }, true); o.body.setAngvel({ x: rnd(-8, 8), y: rnd(-8, 8), z: rnd(-8, 8) }, true)
-    o.a.set(x, y, z); o.b.copy(o.a); o.qa.copy(Q); o.qb.copy(Q)
-    for (const m of this.meshes) m.visible = true
-    return o.body
-  }
-  private off(i: number) { const o = this.all[i]; if (!o.on) return; o.on = false; this.live--; o.body.setEnabled(false); for (const m of this.meshes) { m.setMatrixAt(i, NONE); m.instanceMatrix.needsUpdate = true; if (!this.live) m.visible = false } }
-  clear() { for (let i = 0; i < this.all.length; i++) this.off(i) }
-  each(f: (b: RAPIER.RigidBody, p: THREE.Vector3) => void) { for (const o of this.all) if (o.on) f(o.body, o.b) }
-  blast(x: number, y: number, z: number, r: number, power: number) {
-    if (!this.live) return
-    for (const o of this.all) {
-      if (!o.on) continue
-      const dx = o.b.x - x, dy = o.b.y - y, dz = o.b.z - z, d = Math.hypot(dx, dy, dz); if (d > r) continue
-      const w = power * 1.35 * (1 - d / r), l = Math.hypot(dx, dz) || 1, v = o.body.linvel()
-      o.body.setLinvel({ x: v.x + (dx / l) * w, y: v.y + w * rnd(0.5, 0.95), z: v.z + (dz / l) * w * 0.5 + rnd(-0.2, 0.3) * w }, true); o.body.setAngvel({ x: rnd(-9, 9), y: rnd(-9, 9), z: rnd(-9, 9) }, true)
+  birds: Bird[] = []; gap = 3; count = 0; held = 0; mute = 0; frozen = 0; private trail: { x: number; y: number }[] = []; calm = 0; want = 3; slack = 0; private g = 26; look = new Vector3(); stopAt = Infinity; pile = 0; /** How far they fall back while something carries him. */ behind = 3.4; /** They go through here as flat as he did. */ press: [number, number] | null = null; shades = false
+  constructor(public herd: Herd, public mass: Herd) { for (let i = 0; i < 16; i++) this.birds.push(new Bird(i)); for (let i = 0; i < 22; i++) this.birds.push(new Bird(16 + i, 'flock')) }
+  /** How many can be seen: the good ones in front, the rest is a crowd. */
+  get shown() { return min(this.count, Q.birds + (this.count > 12 ? min(22, this.count - 12) : 0)) }
+  private at(k: number) { return k < Q.birds ? this.birds[k] : this.birds[16 + (k - Q.birds)] }
+  place(x: number, y: number, n = this.count) { this.count = n; this.trail = [{ x: x - 60, y }, { x, y }]; for (let k = 0; k < this.shown; k++) { const b = this.at(k); b.x = x - 8 - k * 0.8; b.y = y; b.vy = 0; b.state = 'run'; b.a.settle() } }
+  grow(n: number, x: number, y: number) { const was = this.shown; this.count = n; for (let k = was; k < this.shown; k++) { const b = this.at(k); b.x = x - view.w * 0.5 - rand(2, 6); b.y = y; b.state = 'run'; b.vy = 0; b.a.settle() } }
+  lead() { return this.birds[0] }
+  /** The path he took: how high he was at x. */
+  height(x: number) { const T = this.trail; if (!T.length) return 0; if (x >= T[T.length - 1].x) return T[T.length - 1].y; let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; T[m].x < x ? (lo = m) : (hi = m) } const a = T[lo], b = T[hi]; return a.y + ((b.y - a.y) * clamp((x - a.x) / max(1e-3, b.x - a.x))) }
+  /** A peel, a wall, bad luck: this one goes down, and who runs into it too. */
+  slip(b: Bird, s = 1.6) { if (b.state === 'slip' || b.state === 'free') return; b.state = 'slip'; b.t = s * rand(0.85, 1.15); b.vy = rand(5, 8); b.vx *= 0.75; b.a.face('dizzy', s); b.a.spin = 0; fx.burst('feather', b.x, b.y + 1.4, 5, { vx: 2, vy: 3 }); fx.burst('dark', b.x, b.y + 1.2, 3, { vx: 2, vy: 3 }) }
+  bump(k: number) { this.gap -= k; this.calm = 0 }
+  update(dt: number, r: Runner, L: Level | null, under: (x: number, y: number, birds: boolean) => { y: number; p: Plat | null } | null, sfx: (n: string, o?: { v?: number; r?: number; x?: number }) => void) {
+    const T = this.trail, l = T[T.length - 1]; if (!l || r.x > l.x + 0.12) { T.push({ x: r.x, y: r.y }); if (T.length > 420) T.splice(0, 60) } else if (r.x < l.x - 3) this.trail = [{ x: r.x, y: r.y }]
+    this.mute = max(0, this.mute - dt); this.calm += dt; const rest = this.want * (view.tall ? 0.62 : 1)
+    if (this.frozen > 0) { this.frozen -= dt; for (let k = 0; k < this.shown; k++) { const b = this.at(k); b.a.freeze = 0.05; if (this.frozen <= 0) b.a.freeze = 0 } this.gap += r.vx * dt; if (this.frozen <= 0) sfx('whoosh'); return }
+    if (r.state === 'caught') this.gap = max(this.gap, 0.2); else if (r.state === 'ride') this.gap = damp(this.gap, this.behind, 1.2, dt); else this.gap += clamp(rest - this.gap, -2.4, 0.55 + this.slack) * dt * (this.gap > rest ? 1 : this.calm > 1 ? 1 : 0.2)
+    let ahead: Bird | null = null
+    for (let k = 0; k < this.shown; k++) {
+      const b = this.at(k), a = b.a; b.t -= dt; b.hot = max(0, b.hot - dt)
+      if (b.state === 'free' || b.state === 'stuck') { this.pose(b, dt, r); continue }
+      const spread = k === 0 ? 0 : 0.35 + k * 0.62 + b.lag * 0.5, goal = min(r.x - this.gap - spread, this.stopAt - spread * 0.35), z = k === 0 ? 0.15 : ((k * 0.73) % 1.9) - 0.95
+      if (b.state === 'slip') { a.mode = 'tumble'; a.spin -= dt * 9; b.vx = damp(b.vx, 1.2, 1.5, dt); b.x += b.vx * dt; b.vy -= 26 * dt; b.y += b.vy * dt; const g = under(b.x, b.y + 0.9, true); if (g && b.y < g.y) { b.y = g.y; b.vy = abs(b.vy) > 4 ? abs(b.vy) * 0.38 : 0; if (b.vy) sfx('bump', { v: 0.4, x: b.x }) } else if (!g && b.y < this.height(b.x) - 5) b.vy = 12; if (b.t < 0) { b.state = 'run'; a.spin = 0; a.thump(-2) } this.pose(b, dt, r); continue }
+      if (this.press) a.flat = b.x > this.press[0] && b.x < this.press[1] ? 0.24 : 1
+      const v = clamp((goal - b.x) * 2.6 + (this.stopAt < b.x + 2 ? 0 : r.state === 'caught' ? 0 : max(r.vx, 0)), -1.5, 19); b.vx = damp(b.vx, v, 7, dt); b.x += b.vx * dt; b.z = damp(b.z, z, 2, dt)
+      if (b.x < r.x - view.w * 0.62 - 9) b.x = r.x - view.w * 0.62 - 9
+      const tr = this.height(b.x), g = under(b.x, b.state === 'air' ? b.y + 0.35 : b.y + 0.7, true)
+      if (b.state === 'run') {
+        if (g && g.y > b.y - 0.55) b.y = g.y; else { b.state = 'air'; b.vy = 1.5 }
+        const n = under(b.x + max(1, b.vx) * 0.26 + 0.35, max(b.y, tr) + 1.3, true)
+        if (b.state === 'run' && b.vx > 2) { if (n && n.y > b.y + 0.3 && n.y - b.y < 4.5) { b.vy = sqrt(2 * this.g * (n.y - b.y + 0.55)); b.state = 'air' } else if (!n || n.y < b.y - 2.5) { b.vy = rand(7, 9); b.state = 'air'; if (k < 4) sfx('flap', { v: 0.3, x: b.x }) } }
+        if (L) for (const w of L.walls) if (w.live && w.birds && w.y0 > b.y + 0.5 && w.y0 < b.y + 2.2 && b.x + 1.4 > w.x0 && b.x < w.x1) { b.low = 0.35; if (b.hot <= 0 && b.x + 0.5 > w.x0 && b.x < w.x0 && b.seed < 0.45) { b.hot = 3; a.face('dizzy', 0.9); a.thump(4); b.vx *= 0.3; sfx('bump', { v: 0.6, x: b.x }); fx.burst('feather', b.x + 0.5, b.y + 2, 4, {}) } }
+      } else { b.vy -= this.g * dt; if (!g && b.y < tr - 0.4) { b.vy = max(b.vy, 5.5); a.flap = 1 } b.y += b.vy * dt; if (g && b.vy <= 0 && b.y <= g.y) { b.y = g.y; b.state = 'run'; a.thump(clamp(-b.vy * 0.16, 0.5, 2.6)); b.vy = 0 } else if (b.y < tr - 7) b.y = tr - 7 }
+      if (b.state === 'run' && ahead && ahead.state === 'slip' && abs(ahead.x - b.x) < 0.7 && b.hot <= 0 && b.seed < 0.8) { b.hot = 4; this.slip(b, 1.2); this.pile++ }
+      b.low = max(0, b.low - dt); a.bow = damp(a.bow, b.low > 0 ? 0.85 : 0, 14, dt); ahead = b; this.pose(b, dt, r)
     }
   }
-  /** Before each physics step: the duck ploughs through; what was left far behind is put away. */
-  step(h: number, x: number, y: number, vx: number, size: number) {
-    if (!this.live) return
-    for (let i = 0; i < this.all.length; i++) {
-      const o = this.all[i]; if (!o.on) continue
-      o.a.copy(o.b); o.qa.copy(o.qb); o.t += h
-      const p = o.b, dx = p.x - x, r = 0.62 * size
-      if (p.y < -6 || Math.abs(p.x - x) > 30 || (this.o.life && o.t > this.o.life)) { this.off(i); continue }
-      if (Math.abs(dx) < r && Math.abs(p.z) < r * 1.1 && p.y < y + r && p.y > y - r * 1.4 && !o.body.isSleeping() || (Math.abs(vx) > 2 && Math.abs(dx) < r && Math.abs(p.z) < r)) {
-        const f = Math.max(2.5, Math.abs(vx)) * (0.8 + size * 0.4)
-        o.body.setLinvel({ x: vx * 0.9 + Math.sign(dx || 1) * f * 0.4, y: rnd(0.35, 0.9) * f, z: (Math.sign(p.z) || (Math.random() < 0.5 ? -1 : 1)) * f * rnd(0.3, 0.8) }, true); o.body.setAngvel({ x: rnd(-9, 9), y: rnd(-9, 9), z: rnd(-9, 9) }, true)
-      }
-    }
+  private pose(b: Bird, dt: number, r: Runner) {
+    const a = b.a; a.x = b.x; a.y = b.y; a.z = b.z; if (b.state !== 'free') { a.speed = b.vx; a.vy = b.state === 'air' || b.state === 'slip' ? b.vy : 0; if (b.state === 'run' || b.state === 'stuck') a.mode = abs(b.vx) > 0.25 ? 'run' : 'stand'; else if (b.state === 'air') a.mode = 'air'; a.look = r.a.headAt; if (b.state !== 'slip') a.spin = 0 }
+    if (this.mute > 0 && b.i < 6) a.talk(0.1); a.update(dt)
   }
-  after() { for (const o of this.all) if (o.on && !o.body.isSleeping()) { const p = o.body.translation(), r = o.body.rotation(); o.b.set(p.x, p.y, p.z); o.qb.set(r.x, r.y, r.z, r.w) } }
-  draw(k: number, dt: number) {
-    if (!this.live) return
-    const far = view.vw / 2 + 2
-    for (let i = 0; i < this.all.length; i++) {
-      const o = this.all[i]; if (!o.on) continue
-      if (o.s < 1) o.s = Math.min(1, o.s + dt * 6)
-      if (Math.abs(o.b.x - view.x) > far) { for (const m of this.meshes) m.setMatrixAt(i, NONE); continue }
-      V.lerpVectors(o.a, o.b, k); Q.slerpQuaternions(o.qa, o.qb, k); M.compose(V, Q, S.setScalar(this.scale * o.s)); for (const m of this.meshes) m.setMatrixAt(i, M)
-    }
-    for (const m of this.meshes) m.instanceMatrix.needsUpdate = true
-  }
-  /** Follows the light of the room it is in. */
-  light(room: string) { if (room === this.room) return; this.room = room; const e = roomEnv(room); if (e) for (const m of this.meshes) (m.material as THREE.MeshStandardMaterial).envMap = e }
+  /** Where a lampshade sits, for those who wear one. */
+  shadeAt(f: (b: Bird) => void) { for (let k = 0; k < min(this.shown, 14); k++) if (this.birds[k].shade) f(this.birds[k]) }
+  draw() { this.herd.begin(); this.mass.begin(); const n = this.shown, l = view.x - view.w * 0.8 - 2, r = view.x + view.w * 0.8 + 2; for (let k = 0; k < n; k++) { const b = this.at(k); if (b.x < l || b.x > r) continue; b.a.write(b.i < 16 ? this.herd : this.mass) } this.herd.end(); this.mass.end() }
 }
-/** Something round and plain (foam, bubbles, boba). */
-export function balls(room: string, n: number, color: string, o: FlockOpts & { rough?: number; clear?: number }) {
-  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(o.r, 2), plain(room, { color, roughness: o.rough ?? 0.2, transparent: !!o.clear, opacity: o.clear ?? 1 })))
-  return new Flock(g, room, n, o)
-}
-/** Users. Every company had some, and they all share these. */
-let crowd: Promise<Flock> | null = null
-export async function people(room: string) { const f = await (crowd ??= Flock.of('pawn', room, coarse ? 60 : 130, { r: 0.2, h: 0.22, mass: 0.08, bounce: 0.35, slip: 0.25, shadow: !coarse, life: 26, tones: ['#ffffff', '#ff9c8f', '#ffffff', '#8fd0ff', '#ffe08a', '#ffffff', '#a8f0a0', '#e0a8ff'] })); f.light(room); return f }
+void DEFS

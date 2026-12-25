@@ -1,124 +1,62 @@
-// Loose stuff: sheets of paper and cards that flutter, smoke, sparks, puddles. Not bodies: there can be a hundred.
+// Everything small that flies: résumé pages, business cards, feathers, dust, stars, confetti, splashes. All drawn, one draw call a kind.
 import * as THREE from 'three'
-import { camera, plain, scene } from './gfx'
-import { TAU, clamp, rnd } from './util'
+import { flat, paint } from './paint'
+import { scene } from './gfx'
+import { cos, PI, rand, sin } from './util'
 
-const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), s1 = new THREE.Vector3(), e = new THREE.Euler()
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
+const W = 128
+function art(draw: (c: CanvasRenderingContext2D, wob: (x: number, y: number) => [number, number]) => void, w = W, h = W) { const e = document.createElement('canvas'); e.width = w; e.height = h; const c = e.getContext('2d')!; c.lineJoin = c.lineCap = 'round'; draw(c, (x, y) => [x + rand(-1.5, 1.5), y + rand(-1.5, 1.5)]); const t = new THREE.CanvasTexture(e); t.anisotropy = 4; return t }
+const INK = '#1d1820'
+/** A résumé page as somebody would draw it. */
+export const sheetArt = (gold = false) => art((c, w) => {
+  c.fillStyle = gold ? '#ffd24a' : '#fffdf6'; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(...w(9, 9)); c.lineTo(...w(119, 7)); c.lineTo(...w(121, 157)); c.lineTo(...w(7, 159)); c.closePath(); c.fill(); c.stroke()
+  if (gold) { c.fillStyle = '#fff6cf'; c.lineWidth = 5; c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2 - PI / 2, r = i % 2 ? 18 : 42; c.lineTo(64 + cos(a) * r, 74 + sin(a) * r) } c.closePath(); c.fill(); c.stroke(); c.lineWidth = 6; for (const y of [130, 142]) { c.beginPath(); c.moveTo(...w(28, y)); c.lineTo(...w(100, y)); c.stroke() } }
+  else { c.lineWidth = 9; c.beginPath(); c.moveTo(...w(24, 30)); c.lineTo(...w(80, 29)); c.stroke(); c.strokeStyle = '#6d7488'; c.lineWidth = 5; for (let i = 0; i < 7; i++) { const y = 50 + i * 14; c.beginPath(); c.moveTo(...w(24, y)); c.lineTo(...w(i === 3 ? 62 : rand(88, 106), y)); c.stroke() } }
+}, 128, 166)
+const cardArt = () => art((c, w) => { c.fillStyle = '#fffdf6'; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(...w(6, 6)); c.lineTo(...w(122, 5)); c.lineTo(...w(122, 74)); c.lineTo(...w(6, 75)); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#27396b'; c.beginPath(); c.arc(32, 38, 13, 0, 7); c.fill(); c.strokeStyle = '#6d7488'; c.lineWidth = 6; for (const [y, l] of [[28, 106], [42, 96], [55, 100]]) { c.beginPath(); c.moveTo(...w(56, y)); c.lineTo(...w(l, y)); c.stroke() } }, 128, 80)
+const featherArt = (hex: string) => art((c) => { c.strokeStyle = INK; c.lineWidth = 8; c.fillStyle = hex; c.beginPath(); c.moveTo(30, 122); c.quadraticCurveTo(0, 60, 34, 6); c.quadraticCurveTo(66, 62, 36, 122); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 4; c.beginPath(); c.moveTo(33, 122); c.quadraticCurveTo(30, 60, 34, 24); c.stroke() }, 64, 128)
+const puffArt = (hex: string, shade: string) => art((c) => { const P = [[64, 70, 36], [36, 78, 24], [92, 80, 25], [48, 50, 25], [82, 50, 23]]; c.fillStyle = INK; for (const [x, y, r] of P) { c.beginPath(); c.arc(x, y, r + 5, 0, 7); c.fill() } c.fillStyle = shade; for (const [x, y, r] of P) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() } c.fillStyle = hex; for (const [x, y, r] of P) { c.beginPath(); c.arc(x - 3, y - 5, r * 0.84, 0, 7); c.fill() } })
+const starArt = () => art((c) => { c.fillStyle = '#ffd83d'; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2 - PI / 2, r = i % 2 ? 24 : 54; c.lineTo(64 + cos(a) * r, 68 + sin(a) * r) } c.closePath(); c.fill(); c.stroke() })
+const dropArt = (hex: string) => art((c) => { c.fillStyle = hex; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(32, 8); c.quadraticCurveTo(62, 62, 32, 88); c.quadraticCurveTo(2, 62, 32, 8); c.fill(); c.stroke() }, 64, 96)
+const plain = () => art((c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 32) }, 32, 32)
 
-interface Leaf { p: THREE.Vector3; v: THREE.Vector3; r: THREE.Euler; w: THREE.Vector3; age: number; rest: number; floor: number }
-/** Paper that falls like paper: it slides on the air, turns over, and lies down flat. */
-export class Sheets {
-  mesh: THREE.InstancedMesh
-  a: Leaf[] = []
-  next = 0
-  moving = 0
-  constructor(room: string, tex: THREE.Texture | null, w: number, h: number, public n: number, color = '#ffffff', public x0 = -1e9, public x1 = 1e9) {
-    const g = new THREE.PlaneGeometry(w, h, 4, 1), p = g.getAttribute('position')
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / w + 0.5) * Math.PI) * w * 0.07)     // never quite flat
-    g.computeVertexNormals()
-    if (tex) { const uv = g.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)) }
-    this.mesh = new THREE.InstancedMesh(g, plain(room, { map: tex, color, roughness: 0.8, side: THREE.DoubleSide }), n)
-    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false
-    for (let i = 0; i < n; i++) { this.mesh.setMatrixAt(i, ZERO); this.a.push({ p: new THREE.Vector3(0, -99, 0), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), age: 0, rest: 1, floor: 0 }) }
-    this.mesh.visible = false; scene.add(this.mesh)
+interface Kind { w: number; h: number; art: () => THREE.Texture; n: number; g: number; drag: number; life: number; face?: boolean; grow?: number; flutter?: number }
+const KINDS = {
+  sheet: { w: 0.62, h: 0.8, art: () => sheetArt(), n: 90, g: 5, drag: 2.2, life: 2.6, flutter: 1 }, card: { w: 0.34, h: 0.21, art: cardArt, n: 70, g: 9, drag: 1.4, life: 2, flutter: 1 },
+  feather: { w: 0.16, h: 0.32, art: () => featherArt('#fbf5ea'), n: 60, g: 3, drag: 2.6, life: 2.4, flutter: 1 }, dark: { w: 0.16, h: 0.32, art: () => featherArt('#4b4757'), n: 40, g: 3, drag: 2.6, life: 2.4, flutter: 1 },
+  puff: { w: 0.62, h: 0.62, art: () => puffArt('#fbf0dd', '#d8c4a8'), n: 70, g: -0.6, drag: 3.2, life: 0.62, face: true, grow: 1.4 }, snow: { w: 0.62, h: 0.62, art: () => puffArt('#ffffff', '#c9d8f0'), n: 70, g: 1.5, drag: 2.2, life: 0.8, face: true, grow: 1.3 }, steam: { w: 0.9, h: 0.9, art: () => puffArt('#ffffff', '#d9dde6'), n: 40, g: -3, drag: 1.6, life: 1.1, face: true, grow: 2 },
+  star: { w: 0.3, h: 0.3, art: starArt, n: 40, g: 12, drag: 0.8, life: 0.8, face: true }, drop: { w: 0.13, h: 0.2, art: () => dropArt('#bfe4f5'), n: 80, g: 16, drag: 0.3, life: 0.8, face: true }, mud: { w: 0.15, h: 0.22, art: () => dropArt('#6b4327'), n: 50, g: 16, drag: 0.3, life: 0.8, face: true },
+  confetti: { w: 0.15, h: 0.1, art: plain, n: 260, g: 3.4, drag: 2.4, life: 4, flutter: 1 },
+} satisfies Record<string, Kind>
+export type FxName = keyof typeof KINDS
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; s: number; w: number; t: number; life: number; k: number }
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s3 = new THREE.Vector3(), CONF = ['#ff5a4f', '#ffd23d', '#38b6ff', '#64d47a', '#ff8fc8', '#8f6bff']
+class Swarm {
+  mesh: THREE.InstancedMesh; bits: Bit[] = []; private i = 0
+  constructor(public k: Kind, name: FxName) {
+    const g = new THREE.PlaneGeometry(k.w, k.h, k.flutter && k.w > 0.5 ? 3 : 1, k.flutter && k.w > 0.5 ? 4 : 1); if (k.flutter && k.w > 0.5) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, 0.35 * P.getY(i) ** 2 + 0.08 * P.getX(i)); g.computeVertexNormals() }
+    const M = name === 'confetti' ? new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }) : flat('#ffffff', { both: true, map: k.art() })
+    this.mesh = new THREE.InstancedMesh(g, M, k.n); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.name = 'fx ' + name; if (name === 'confetti') { const c = new THREE.Color(); for (let i = 0; i < k.n; i++) this.mesh.setColorAt(i, c.set(CONF[i % 6])) }
+    this.mesh.instanceMatrix.array.fill(0); scene.add(this.mesh) /* the first picture of a burst still shows what lay there before: nothing */
   }
-  emit(count: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, spread = 4) {
-    this.mesh.visible = true
-    for (let i = 0; i < count; i++) {
-      const l = this.a[this.next]; this.next = (this.next + 1) % this.n
-      l.p.set(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(-0.2, 0.2)); l.v.set(vx + rnd(-spread, spread), vy + rnd(-spread, spread) * 0.7, vz + rnd(-spread, spread) * 0.5)
-      l.r.set(rnd(0, TAU), rnd(0, TAU), rnd(0, TAU)); l.w.set(rnd(-9, 9), rnd(-5, 5), rnd(-9, 9)); l.age = 0; l.rest = 0; l.floor = rnd(0.008, 0.05)
-    }
-  }
-  clear() { for (const l of this.a) l.rest = 2; for (let i = 0; i < this.n; i++) this.mesh.setMatrixAt(i, ZERO); this.mesh.instanceMatrix.needsUpdate = true; this.mesh.visible = false }
-  /** A gust. */
-  push(x: number, y: number, r: number, f: number) {
-    for (const l of this.a) { if (l.rest === 2) continue; const dx = l.p.x - x, dy = l.p.y - y, d = Math.hypot(dx, dy, l.p.z); if (d < r) { const k = f * (1 - d / r); l.v.x += (dx / (d || 1)) * k; l.v.y += k * rnd(0.5, 1); l.v.z += rnd(-0.2, 0.5) * k; l.w.set(rnd(-9, 9), rnd(-6, 6), rnd(-9, 9)); l.rest = 0 } }
-  }
-  update(dt: number) {
-    if (!this.mesh.visible) return
-    this.moving = 0
-    for (let i = 0; i < this.n; i++) {
-      const l = this.a[i]
-      if (l.rest) continue
-      this.moving++; l.age += dt
-      // drag depends on how flat it lies to the wind; lift pushes it sideways
-      v.set(0, 0, 1).applyEuler(l.r)
-      const flat = Math.abs(v.y)
-      l.v.y += -30 * dt; const drag = Math.exp(-(1.2 + flat * 7.5) * dt), side = Math.exp(-1.7 * dt)
-      l.v.y *= drag; l.v.x = l.v.x * side + v.x * v.y * l.v.y * -2.6 * dt; l.v.z = l.v.z * side + v.z * v.y * l.v.y * -1.4 * dt
-      l.p.addScaledVector(l.v, dt); l.r.x += l.w.x * dt; l.r.y += l.w.y * dt; l.r.z += l.w.z * dt; l.w.multiplyScalar(Math.exp(-0.7 * dt))
-      if (l.p.z < -4.8) { l.p.z = -4.8; l.v.z = Math.abs(l.v.z) * 0.2 }
-      l.p.x = clamp(l.p.x, this.x0, this.x1)
-      if (l.p.y < l.floor && l.p.z < 2.5 && l.p.y > -1) {
-        l.p.y = l.floor; l.r.x = -Math.PI / 2 + rnd(-0.05, 0.05) + (Math.cos(l.r.x) > 0 ? 0 : Math.PI); l.r.y = 0; l.rest = 1
-        e.set(l.r.x, 0, l.r.z)
-      } else if (l.p.y < -9) { l.rest = 2; this.mesh.setMatrixAt(i, ZERO); continue }
-      this.mesh.setMatrixAt(i, m4.compose(l.p, q.setFromEuler(l.r), s1.set(1, 1, 1)))
-    }
-    if (this.moving) this.mesh.instanceMatrix.needsUpdate = true
+  add(b: Bit) { if (this.bits.length < this.k.n) this.bits.push(b); else { this.bits[this.i] = b; this.i = (this.i + 1) % this.k.n } }
+  update(dt: number, t: number) {
+    const k = this.k, B = this.bits; for (let i = B.length - 1; i >= 0; i--) { const b = B[i]; b.t += dt; if (b.t > b.life) { B.splice(i, 1); continue } const f = Math.exp(-k.drag * dt); b.vx *= f; b.vz *= f; b.vy = b.vy * (k.g > 0 && b.vy < 0 ? f : Math.exp(-k.drag * 0.3 * dt)) - k.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.r += b.w * dt }
+    this.mesh.count = B.length; if (!B.length) return
+    for (let i = 0; i < B.length; i++) { const b = B[i], u = b.t / b.life, s = b.s * (k.grow ? (0.45 + (k.grow - 0.45) * Math.sqrt(u)) * (u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1) : u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1); if (k.face) e.set(0, 0, b.r); else e.set(b.r * 0.9 + sin(t * 5 + b.k) * 0.5, b.r * 0.6 + b.k, sin(t * 3 + b.k * 2) * 0.8); m.compose(p.set(b.x + (k.flutter ? sin(t * 4 + b.k * 3) * 0.14 : 0), b.y, b.z), q.setFromEuler(e), s3.setScalar(s)); this.mesh.setMatrixAt(i, m) }
+    this.mesh.instanceMatrix.needsUpdate = true
   }
 }
-
-// ——— smoke and sparks: camera-facing quads, one draw call each
-const round = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 64
-  const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64)
-  return new THREE.CanvasTexture(c)
-})()
-interface Bit { p: THREE.Vector3; v: THREE.Vector3; life: number; max: number; size: number; grow: number; g: number; c: THREE.Color; o: number }
-class Bits {
-  mesh: THREE.InstancedMesh; a: Bit[] = []; next = 0; col: THREE.InstancedBufferAttribute; live = false
-  constructor(public n: number, add: boolean, public drag: number) {
-    const g = new THREE.PlaneGeometry(1, 1)
-    this.col = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('tone', this.col)
-    const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { t: { value: round } },
-      vertexShader: 'attribute vec4 tone; varying vec4 c; varying vec2 u; void main(){ c=tone; u=uv; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform sampler2D t; varying vec4 c; varying vec2 u; void main(){ float a=texture2D(t,u).a*c.a; if(a<.004) discard; gl_FragColor=vec4(c.rgb,a); \n#include <colorspace_fragment>\n }',
-    })
-    this.mesh = new THREE.InstancedMesh(g, m, n); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.visible = false
-    for (let i = 0; i < n; i++) { this.mesh.setMatrixAt(i, ZERO); this.a.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, size: 1, grow: 0, g: 0, c: new THREE.Color(), o: 1 }) }
-    scene.add(this.mesh)
+class Fx {
+  private all = new Map<FxName, Swarm>(); t = 0
+  init() { for (const k of Object.keys(KINDS) as FxName[]) this.all.set(k, new Swarm(KINDS[k], k)) }
+  /** n of them from a place, thrown at v (± spread) */
+  burst(k: FxName, x: number, y: number, n = 8, o: { vx?: number; vy?: number; spread?: number; z?: number; s?: number; life?: number; box?: number } = {}) {
+    const w = this.all.get(k); if (!w) return; const S = o.spread ?? 3, bx = o.box ?? 0.25
+    for (let i = 0; i < n; i++) w.add({ x: x + rand(-bx, bx), y: y + rand(-bx, bx), z: (o.z ?? 0.3) + rand(-0.4, 0.4), vx: (o.vx ?? 0) + rand(-S, S), vy: (o.vy ?? 2) + rand(-S, S) * 0.7, vz: rand(-S, S) * 0.3, r: rand(6.3), w: rand(-4, 4) * ((KINDS as Record<FxName, Kind>)[k].grow ? 0.3 : 1), s: (o.s ?? 1) * rand(0.75, 1.2), t: 0, life: (o.life ?? KINDS[k].life) * rand(0.75, 1.15), k: rand(9) })
   }
-  add(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, color: string, o: { grow?: number; g?: number; a?: number } = {}) {
-    const b = this.a[this.next]; this.next = (this.next + 1) % this.n
-    b.p.set(x, y, z); b.v.set(vx, vy, vz); b.life = b.max = life; b.size = size; b.grow = o.grow ?? 0; b.g = o.g ?? 0; b.o = o.a ?? 1; b.c.set(color); this.live = true; this.mesh.visible = true
-  }
-  update(dt: number) {
-    if (!this.live) return
-    let any = false; const k = Math.exp(-this.drag * dt)
-    for (let i = 0; i < this.n; i++) {
-      const b = this.a[i]
-      if (b.life <= 0) { if (b.max) { b.max = 0; this.mesh.setMatrixAt(i, ZERO) } continue }
-      any = true; b.life -= dt; b.v.multiplyScalar(k); b.v.y += b.g * dt; b.p.addScaledVector(b.v, dt); b.size += b.grow * dt
-      const t = clamp(b.life / b.max)
-      this.mesh.setMatrixAt(i, m4.compose(b.p, camera.quaternion, s1.setScalar(b.size)))
-      this.col.setXYZW(i, b.c.r, b.c.g, b.c.b, b.o * (t < 0.6 ? t / 0.6 : 1))
-    }
-    this.mesh.instanceMatrix.needsUpdate = this.col.needsUpdate = true
-    if (!any) { this.live = false; this.mesh.visible = false }
-  }
+  update(dt: number) { this.t += dt; for (const s of this.all.values()) s.update(dt, this.t) }
+  clear() { for (const s of this.all.values()) s.bits.length = 0 }
 }
-export const smoke = new Bits(160, false, 1.6)
-export const sparks = new Bits(420, true, 1.1)
-export function puff(x: number, y: number, z: number, n: number, size: number, color = '#cfc8bd', speed = 2, a = 0.4) {
-  for (let i = 0; i < n; i++) { const t = rnd(0, TAU), r = rnd(0.2, 1) * speed; smoke.add(x, y, z + rnd(-0.2, 0.3), Math.cos(t) * r, Math.sin(t) * r * 0.7 + speed * 0.4, rnd(-0.3, 0.6) * speed, rnd(0.6, 1.5), size * rnd(0.6, 1.2), color, { grow: size * 1.1, g: 0.8, a: a * rnd(0.5, 1) }) }
-}
-export function burst(x: number, y: number, z: number, n: number, speed: number, colors: string[], life = 1.2, size = 0.16, g = -7) {
-  for (let i = 0; i < n; i++) { const t = rnd(0, TAU), u = rnd(-1, 1), r = Math.sqrt(1 - u * u), f = speed * rnd(0.55, 1); sparks.add(x, y, z, Math.cos(t) * r * f, u * f, Math.sin(t) * r * f, life * rnd(0.6, 1.1), size * rnd(0.6, 1.3), colors[(Math.random() * colors.length) | 0], { g }) }
-}
-
-/** Something wet that spreads on the shelf. */
-export function puddle(room: string, color: string, size: number, opacity = 0.82) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256
-  const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.filter = 'blur(5px)'
-  for (let k = 0; k < 26; k++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()); g.beginPath(); g.ellipse(256 + Math.cos(a) * r * 170, 128 + Math.sin(a) * r * 74, rnd(26, 74), rnd(16, 40), 0, 0, TAU); g.fill() }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.5), plain(room, { color, alphaMap: new THREE.CanvasTexture(c), transparent: true, opacity, roughness: 0.08, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false }))
-  m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.receiveShadow = true; m.visible = false; m.scale.setScalar(0.01); m.renderOrder = 2
-  return m
-}
-export const sheets: Sheets[] = []
-export function updateFx(dt: number) { smoke.update(dt); sparks.update(dt); for (const s of sheets) s.update(dt) }
+export const fx = new Fx()
+void paint

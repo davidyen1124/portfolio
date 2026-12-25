@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><base href="/"><style>body{margin:0}canvas{display:block}</style><canvas id=c></canvas>
+<script type=module>
+import * as THREE from 'three'
+import { loadCast, Herd, DEFS } from '/src/species.ts'
+import { Actor, FACES } from '/src/actor.ts'
+import { tickPaint, mood } from '/src/paint.ts'
+const r = new THREE.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.setClearColor(0, 0)
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9dc0cf'); const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, .1, 100)
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6f8f6a' })); scene.add(fl)
+await loadCast(); window.S = { THREE, scene, cam, r, Herd, Actor, DEFS, mood, FACES, herds: {}, actors: [], add(kind, o = {}) { const h = S.herds[kind] ??= new Herd(kind, 40); if (!h.group.parent) scene.add(h.group); const a = new Actor(kind); Object.assign(a, o); S.actors.push(a); return a },
+  step(dt, n = 1) { for (let i = 0; i < n; i++) { S.t = (S.t ?? 0) + dt; tickPaint(S.t); for (const a of S.actors) { S.pre?.(a, dt); a.update(dt) } } for (const h of Object.values(S.herds)) h.begin(); for (const a of S.actors) a.write(S.herds[a.kind]); for (const h of Object.values(S.herds)) h.end(); r.render(scene, cam) } }
+document.title = 'ready'
+</script>
