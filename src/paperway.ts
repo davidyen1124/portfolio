@@ -6,6 +6,7 @@ import { flat } from './paint'
 import { base, scene } from './gfx'
 import { paper } from './world'
 import { view } from './gfx'
+import { rest } from './warm'
 import { Spring, abs, clamp, cos, max, min, PI, sin, url } from './util'
 
 let fonts: Record<'serif' | 'puff', Font>
@@ -14,12 +15,19 @@ export type Face = 'serif' | 'puff'
 const wide = (c: string, f: Face, s: number) => ((fonts[f].data as unknown as { glyphs: Record<string, { ha: number }> }).glyphs[c]?.ha ?? 300) * s / 1000
 export const measure = (t: string, f: Face, s: number) => [...t].reduce((a, c) => a + wide(c, f, s), 0)
 const INK = new THREE.MeshBasicMaterial({ color: '#1b1820', toneMapped: false })
+const flatShape = (t: string, f: Face, s: number) => new THREE.ShapeGeometry(fonts[f].generateShapes(t, s), 5)
+const deepShape = (c: string, f: Face, s: number, deep: number) => { const g = new THREE.ExtrudeGeometry(fonts[f].generateShapes(c, s), { depth: deep, bevelEnabled: true, bevelSize: 0.022 * s * 0.5, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 5 }); g.computeVertexNormals(); return g }
+/** What was cut out ahead of time, until somebody sets it. */
+const stock = new Map<string, THREE.BufferGeometry[]>(), taken = (t: string, f: Face, s: number, deep = 0) => stock.get([t, f, s, deep].join('|'))?.pop()
+/** Cuts letters out before they are needed, one piece per picture: all of a page's at once stopped the game. deep = 0: a line of flat print. */
+export async function ahead(what: [t: string, f: Face, s: number, deep?: number][]) {
+  stock.clear(); for (const [t, f, s, deep = 0] of what) { await rest(); const k = [t, f, s, deep].join('|'), g = deep ? deepShape(t, f, s, deep) : flatShape(t, f, s); stock.set(k, [...(stock.get(k) ?? []), g]) }
+}
 /** A line of flat print. s = the size in metres; the baseline is y = 0, x starts at 0. */
-export function print(t: string, f: Face, s: number, mat: THREE.Material = INK) { const m = new THREE.Mesh(new THREE.ShapeGeometry(fonts[f].generateShapes(t, s), 5), mat); m.frustumCulled = true; return m }
+export function print(t: string, f: Face, s: number, mat: THREE.Material = INK) { const m = new THREE.Mesh(taken(t, f, s) ?? flatShape(t, f, s), mat); m.frustumCulled = true; return m }
 /** One letter with some thickness, drawn like everything drawn. */
 export function letter(c: string, f: Face, s: number, hex: string, deep = 0.2) {
-  const g = new THREE.ExtrudeGeometry(fonts[f].generateShapes(c, s), { depth: deep, bevelEnabled: true, bevelSize: 0.022 * s * 0.5, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 5 }); g.computeVertexNormals()
-  const o = new THREE.Group(), a = new THREE.Mesh(g, flat(hex)), b = new THREE.Mesh(g, flat('#1b1820', { ink: true })); a.castShadow = true; o.add(a, b); return o
+  const g = taken(c, f, s, deep) ?? deepShape(c, f, s, deep), o = new THREE.Group(), a = new THREE.Mesh(g, flat(hex)), b = new THREE.Mesh(g, flat('#1b1820', { ink: true })); a.castShadow = true; o.add(a, b); return o
 }
 export interface PageText { name: string; role: string; when: string; what: string; face?: Face; bars?: boolean }
 export class PaperWay {

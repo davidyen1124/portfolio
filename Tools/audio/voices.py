@@ -329,6 +329,8 @@ def post(i, a, W):
     if 'cut' in f:      # everything from this word on is dropped
         t0 = word(f['cut'])
         if t0 is not None: a = a[:int(max(.2, t0 - .03) * SR)]; W = [w for w in W if w[1] < t0]
+    if 'ess' in f:      # an s at the very end, too weak to be heard over music: (seconds, dB)
+        t, db = f['ess']; n, r = int(t * SR), int(.02 * SR); g = np.ones(len(a)); g[-n:] = 10 ** (db / 20); g[-n - r:-n] = np.linspace(1, g[-1], r); a = a * g; a[-int(.05 * SR):] *= np.linspace(1, 0, int(.05 * SR))
     if 'fade' in f:      # a scream the model stops in mid-air
         n = min(len(a), int(f['fade'] * SR)); a = a.copy(); a[-n:] *= np.linspace(1, 0, n) ** 1.4
     return a, W
@@ -336,6 +338,7 @@ POST = {
     'odd': dict(whisper=0, mix=.08), 'exam': dict(whisper=0, mix=.12),
     'twosec': dict(stretch=(-1, 1.6)), 'js': dict(gap=(-1, .4), stretch=(-1, 1.35), lift=-2.5), 'ninety': dict(stretch=(-1, 1.7)), 'brakes': dict(stretch=(0, 1.5), lift=1), 'downhill': dict(stretch=(0, 2.1), lift=1), 'ohhh': dict(stretch=(0, 2.4)),
     'who': dict(stretch=(0, 1.5)), 'who2': dict(stretch=(0, 2.0)), 'aah1': dict(cut='help', fade=.2), 'aah2': dict(cut='hoo', fade=.2), 'whee1': dict(stretch=(0, 1.8)),
+    'fifteen': dict(ess=(.25, 9)),
     'email': dict(gap=(1, .45)), 'after': dict(gap=(-2, .3)), 'b_role': dict(stretch=('really', 1.6, True)),
 }
 

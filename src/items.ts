@@ -35,7 +35,8 @@ export class Items {
     this.peel.begin()
     for (let i = this.peels.length - 1; i >= 0; i--) {
       const P = this.peels[i]; P.t += dt
-      if (!P.down) { P.vy -= 26 * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.r += dt * 9; const g = under(P.x, P.y + 0.3); if (P.vy < 0 && g && P.y <= g.y) { P.y = g.y; P.down = true; P.r = 0 } else if (P.y < r.y - 14) { this.peels.splice(i, 1); continue } }
+      if (!P.down) { P.vy -= 26 * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.r += dt * 9; const g = under(P.x, P.y + 0.3); if (P.vy < 0 && g && P.y <= g.y) { P.y = g.y; P.down = true; P.r = 0 } else if (P.y < r.y - 14) { this.peels.splice(i, 1); continue }
+        if (P.t > 0.06) for (let k = 0; k < birds.shown; k++) { const o = birds.birds[k]; if (o.state === 'run' && abs(o.x - P.x) < 0.55 && P.y > o.y + 0.2 && P.y < o.y + 2.5) { birds.slip(o, 1.7); on.slip(P.x); P.vx = 2; P.vy = 5; if (--P.left <= 0) this.peels.splice(i, 1); break } } if (!this.peels.includes(P)) continue } // in the face counts too
       else { const g = under(P.x, P.y + 0.4); if (g) P.y = damp(P.y, g.y, 20, dt); for (let k = 0; k < birds.shown; k++) { const o = birds.birds[k]; if (o.state === 'run' && abs(o.x - P.x) < 0.42 && abs(o.y - P.y) < 0.8) { birds.slip(o, 1.7); on.slip(P.x); P.down = false; P.vy = 7; P.vx = 3; if (--P.left <= 0) { this.peels.splice(i, 1) } break } } }
       if (P.x < r.x - 24) { this.peels.splice(i, 1); continue }
       const w = this.peel.row(); if (w >= 0) { m.compose(p.set(P.x, P.y + (P.down ? 0 : 0.1), 0.15), q.setFromEuler(e.set(0, 0.4, P.r)), s.setScalar(1.5)); this.peel.bone(w, B.body, m) }

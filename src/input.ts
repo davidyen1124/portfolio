@@ -12,11 +12,15 @@ export const input = {
 let left = false, right = false
 function down(v: Verb) { input.any?.(); if (!input.on) return; input.pressed[v] = input.now; if (v !== 'banana') input[v] = true; document.querySelector(`[data-do=${v}]`)?.classList.add('on') }
 function up(v: Verb) { if (v !== 'banana') input[v] = false; document.querySelector(`[data-do=${v}]`)?.classList.remove('on') }
-const typing = (e: Event) => !!(e.target as HTMLElement).closest?.('dialog, #cv, a')
+const typing = (e: Event) => !!(e.target as HTMLElement).closest?.('dialog, #cv')
+/** Whoever went to a button or a link with the keyboard wants to press that one. A click leaves nothing behind that takes the keys away from the game. */
+const chosen = (e: KeyboardEvent) => { const b = (e.target as HTMLElement).closest?.('button, a'); return !!b && (e.code === 'Enter' || (e.code === 'Space' && b.tagName === 'BUTTON')) && (!input.on || b.matches(':focus-visible')) }
+addEventListener('click', (e) => (e.target as HTMLElement).closest?.<HTMLElement>('#hud button, #fact a, #go')?.blur())
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return
+  if (chosen(e)) return
   if (e.code === 'ArrowLeft') left = true; if (e.code === 'ArrowRight') right = true; input.lean = +right - +left
-  const v = KEYS[e.code]; if (!v || e.repeat) { if (v) e.preventDefault(); return } if (input.on || v !== 'banana') e.preventDefault(); if ((e.target as HTMLElement).tagName === 'BUTTON' && input.on) (e.target as HTMLElement).blur(); down(v)
+  const v = KEYS[e.code]; if (!v || e.repeat) { if (v) e.preventDefault(); return } if (input.on || v !== 'banana') e.preventDefault(); if (input.on) (e.target as HTMLElement).closest?.<HTMLElement>('button, a')?.blur(); down(v)
 })
 addEventListener('keyup', (e) => { if (e.code === 'ArrowLeft') left = false; if (e.code === 'ArrowRight') right = false; input.lean = +right - +left; const v = KEYS[e.code]; if (v) up(v) })
 export function letGo() { input.jump = input.slide = left = right = false; input.lean = 0; document.querySelectorAll('[data-do].on').forEach((b) => b.classList.remove('on')) }

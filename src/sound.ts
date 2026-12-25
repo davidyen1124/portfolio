@@ -11,15 +11,16 @@ import { view } from './gfx'
 const V = lens as unknown as Record<string, { d: number; w?: [number, number][] }>
 const S = cuts as unknown as Record<string, { n: number; loop?: [number, number]; gain?: number }>
 const M = tunes as unknown as Record<string, { bpm: number; start: number; end: number; beat0: number }>
+export type Say = { over?: boolean; wait?: number; done?: () => void; began?: () => void; key?: boolean }
 type Voice = { src: AudioBufferSourceNode; gain: GainNode }
 const files = (n: string) => { const c = S[n]; return !c ? [] : c.n > 1 ? Array.from({ length: c.n }, (_, i) => n + (i + 1)) : [n + '1'] }
 
 class Sound {
   ctx: AudioContext | null = null; /** What he wants. What can be heard is `heard`: a phone is silent until the first tap. */ on = true; now = 0; private since = -1e9
   private out!: GainNode; private fx!: GainNode; private talk!: GainNode; private band!: GainNode; private dull!: BiquadFilterNode
-  private data = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private stuck = 0; private lastT = -1; private shout: GainNode | null = null
+  private data = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private made = new Map<string, Promise<AudioBuffer>>(); private desk: OfflineAudioContext | null = null; private whole = false; private barked = -9; private last = new Map<string, number>(); private stuck = 0; private lastT = -1; private shout: GainNode | null = null; private shouted = -9
   private line: { l: Line; until: number; from: number; at?: number; src?: AudioBufferSourceNode; done?: () => void; /** Held here, in seconds: the map or the résumé is open. */ held?: number } | null = null; private still = false
-  private next: { l: Line; until: number; done?: () => void } | null = null
+  private queue: { l: Line; until: number; done?: () => void; began?: () => void; key?: boolean }[] = []
   private loops = new Map<string, Voice>(); music: { name: string; v: Voice; at: number } | null = null; private wanted = ''
   /** The line that starts, and when each word of it is said. */
   onLine: (l: Line | null, words: [number, number][]) => void = () => {}
@@ -54,23 +55,30 @@ class Sound {
     if (this.on && (!this.heard || performance.now() - this.since < 400)) { this.unlock(); return }
     this.on = !this.on
     try { this.on ? sessionStorage.removeItem('run-mute') : sessionStorage.setItem('run-mute', '1') } catch { /* private window */ }
-    if (this.on) this.unlock(); else void this.ctx?.suspend()
+    if (this.on) this.unlock(); else { const l = this.line; if (l?.at !== undefined && l.held === undefined) { l.from = this.now - this.clock(); l.at = undefined; if (l.src) { l.src.onended = null; try { l.src.stop() } catch { /* already over */ } } } /* the words go on without the voice */ void this.ctx?.suspend() }
     this.onState(this.heard)
   }
-  private fetch(f: string) { let p = this.data.get(f); if (!p) { p = fetch(url('audio/' + f + '.mp3')).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer() }); p.catch(() => this.data.delete(f)); this.data.set(f, p) } return p }
-  private async buf(f: string) { const b = this.bufs.get(f); if (b) return b; const d = await this.ctx!.decodeAudioData((await this.fetch(f)).slice(0)); this.bufs.set(f, d); return d }
+  private fetch(f: string, low = false) { let p = this.data.get(f); if (!p) { p = fetch(url('audio/' + f + '.mp3'), low ? { priority: 'low' } : {}).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer() }); p.catch(() => this.data.delete(f)); this.data.set(f, p) } return p }
+  /** Unpacked once, on a desk of its own: that needs no tap, so the first sounds are ready before anybody touches the screen. */
+  private buf(f: string) { let p = this.made.get(f); if (!p) { p = this.fetch(f).then((d) => (this.desk ??= new OfflineAudioContext(1, 1, 48000)).decodeAudioData(d.slice(0))).then((b) => { this.bufs.set(f, b); return b }); p.catch(() => this.made.delete(f)); this.made.set(f, p) } return p }
+  /** Lines and noises that must be there at once. Settles when they are, or can't be. */
+  async ahead(lines: string[], noises: string[] = []) { if (this.on) await Promise.allSettled([...lines.filter((i) => V[i]).map((i) => 'v/' + i), ...noises.flatMap(files).map((f) => 's/' + f)].map((f) => this.buf(f))) }
+  /** Everything that is ever said or makes a noise (5 MB), a few files at a time behind everything else. Unpacking waits until it is needed: that takes milliseconds. */
+  async rest() { if (!this.on || this.whole) return; this.whole = true; const l = [...LINE.keys()].filter((i) => V[i]), all = Object.keys(S).flatMap(files).flatMap((f, i) => (l[i] ? ['s/' + f, 'v/' + l[i]] : ['s/' + f])); await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { for (let f = all.shift(); f; f = all.shift()) await this.fetch(f, true).catch(() => { this.whole = false }) })) }
+  /** Until the tap that has just come can be heard: a phone needs a moment to start. */
+  async ready() { for (let n = 0; n < 90 && this.on && this.ctx && !this.heard; n++) await new Promise((k) => setTimeout(k, 16)) }
   warm(...names: string[]) { if (this.ctx) for (const n of names) for (const f of files(n)) void this.buf('s/' + f).catch(() => {}) }
   warmLines(...ids: string[]) { if (this.on) for (const i of ids) if (V[i]) void this.fetch('v/' + i).catch(() => {}) }
   /** A noise at a place in the world. v = how loud, r = how fast (pitch). */
-  hit(name: string, o: { v?: number; r?: number; x?: number } = {}) {
-    if (!this.heard || !S[name]) return
-    const c = this.ctx!, f = 's/' + pick(files(name)), b = this.bufs.get(f); if (!b) { void this.buf(f).catch(() => {}); return }
+  hit(name: string, o: { v?: number; r?: number; x?: number } = {}, late = '') {
+    const of = S[name] ? name : name.slice(0, -1) /* bell2: this very one */; if (!this.heard || !S[of]) return
+    const c = this.ctx!, f = late || 's/' + (of === name ? pick(files(name)) : name), b = this.bufs.get(f); if (!b) { const was = performance.now(); if (!late) void this.buf(f).then(() => { if (performance.now() - was < 160) this.hit(name, o, f) }).catch(() => {}); return } // a moment late is better than silent
     const x = o.x ?? view.x, t = c.currentTime, d = abs(x - view.x) / (view.w / 2 + 0.01); if (d > 2.4 || t - (this.last.get(f) ?? -1) < 0.035) return
-    this.last.set(f, t); const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = (o.r ?? 1) * rand(0.95, 1.05); g.gain.value = clamp((o.v ?? 1) * (S[name].gain ?? 1), 0, 1.8) * (d > 1 ? max(0, 1 - (d - 1) * 0.7) : 1); p.pan.value = clamp((x - view.x) / (view.w / 2 + 3), -0.75, 0.75)
+    this.last.set(f, t); const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = (o.r ?? 1) * rand(0.95, 1.05); g.gain.value = clamp((o.v ?? 1) * (S[of].gain ?? 1), 0, 1.8) * (d > 1 ? max(0, 1 - (d - 1) * 0.7) : 1); p.pan.value = clamp((x - view.x) / (view.w / 2 + 3), -0.75, 0.75)
     s.connect(g).connect(p).connect(this.fx); s.start(); s.onended = () => { s.disconnect(); g.disconnect(); p.disconnect() }
   }
   /** A little shout, over everything, without a caption. */
-  bark(name: string, v = 0.9, r = 1) { if (!this.heard || this.line?.l.who === 'david') return 0; const n = [1, 2, 3, 4, 5].filter((i) => V[name + i]); if (!n.length) return 0; const id = name + pick(n), b = this.bufs.get('v/' + id), t = this.now; if (t - (this.last.get('b/' + name) ?? -9) < (name === 'ow' ? 3.2 : 1.5)) return 0; if (!b) { void this.buf('v/' + id).catch(() => {}); return 0 } const c = this.ctx!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r * rand(0.97, 1.04); this.last.set('b/' + name, t); g.gain.value = this.line ? v * 0.4 : v; s.connect(g).connect(this.talk); s.start(); this.shout = g; return b.duration } // words first
+  bark(name: string, v = 0.9, r = 1) { const pain = name === 'ow' || name === 'aah'; if (!this.heard || (this.line && (!pain || this.line.l.who === 'david')) || this.now - this.barked < 0.9) return 0; const n = [1, 2, 3, 4, 5].filter((i) => V[name + i]); if (!n.length) return 0; const id = name + pick(n), b = this.bufs.get('v/' + id), t = this.now; if (t - (this.last.get('b/' + name) ?? -9) < (name === 'ow' ? 3.2 : 1.5)) return 0; if (!b) { void this.buf('v/' + id).catch(() => {}); return 0 } const c = this.ctx!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r * rand(0.97, 1.04); this.last.set('b/' + name, t); this.barked = t; g.gain.value = this.line ? v * 0.3 : v; s.connect(g).connect(this.talk); s.start(); this.shout = g; this.shouted = t + b.duration; return b.duration } // words first
   async loop(name: string, v: number, r = 1) {
     if (!this.heard || !S[name]) return
     const l = this.loops.get(name), g = v * (S[name].gain ?? 1); if (l) { l.gain.gain.setTargetAtTime(g, this.ctx!.currentTime, 0.08); l.src.playbackRate.setTargetAtTime(r, this.ctx!.currentTime, 0.08); return }
@@ -100,14 +108,19 @@ class Sound {
   beat() { const m = this.music, q = m && M[m.name]; if (!m || !q || !this.ctx) return (this.now * 150) / 60; return (mod(this.ctx.currentTime - m.at, q.end - q.start) + q.start - q.beat0) * (q.bpm / 60) }
   // ——— speech: one voice at a time; what happens now wins over what waits
   get speaking() { return this.line?.l ?? null }
-  get busy() { return !!this.line || !!this.next }
-  /** over: cut the current line off. wait: how long it may wait for its turn. */
-  say(id: string, o: { over?: boolean; wait?: number; done?: () => void } = {}) {
+  get busy() { return !!this.line || !!this.queue.length }
+  /** Whoever has begun a sentence ends it. over: it is said as soon as he is done. wait: how long it may wait for its turn. key: what the page is about; chatter doesn't push it out. */
+  say(id: string, o: Say = {}) {
     const l = LINE.get(id); if (!l) return
-    if (this.line && !o.over) { this.next = { l, until: this.now + (o.wait ?? 2.2), done: o.done }; this.warmLines(id); return }
-    this.speak(l, o.done)
+    const left = this.line ? this.line.until - this.now : 0
+    if (this.line) {
+      const q = this.queue, n = { l, until: this.now + (o.over ? left + 2.5 : o.wait ?? 2.2), done: o.done, began: o.began, key: o.key || o.over }; this.warmLines(id); if (q.some((x) => x.l === l)) return
+      if (n.key) { q.splice(q.filter((x) => x.key).length, 9, n); if (q.length > 3) q.shift() } else if (!q.some((x) => x.key)) q.splice(0, 9, n)
+      return
+    }
+    o.began?.(); this.speak(l, o.done)
   }
-  hush() { this.next = null; if (this.line) { const d = this.line; this.line = null; try { d.src?.stop() } catch { /* already over */ } this.onLine(null, []); this.duck(false) } }
+  hush() { this.queue = []; if (this.line) { const d = this.line; this.line = null; try { d.src?.stop() } catch { /* already over */ } this.onLine(null, []); this.duck(false) } }
   private duck(on: boolean) { if (!this.ctx) return; const t = this.ctx.currentTime, k = on ? 0.08 : 0.35; this.band.gain.setTargetAtTime(on ? 0.21 : 0.44, t, k); this.fx.gain.setTargetAtTime(on ? 0.46 : 0.75, t, k); if (on) this.shout?.gain.setTargetAtTime(0, t, 0.05) }
   private speak(l: Line, done?: () => void) {
     const old = this.line; if (old) { if (old.src) old.src.onended = null; try { old.src?.stop() } catch { /* already over */ } }
@@ -115,7 +128,7 @@ class Sound {
     const me = (this.line = { l, until: this.now + len + 0.2, from: this.now, done } as NonNullable<typeof this.line>)
     if (!this.heard) { this.onLine(l, words); return }
     const c = this.ctx!; this.onLine(null, []); me.until += 1.5      // the words wait for the voice
-    void this.buf('v/' + l.id).then((b) => { if (this.line !== me || c !== this.ctx) return; const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(); me.src = s; me.at = c.currentTime + (c.outputLatency || 0); me.until = this.now + b.duration + 0.15; this.onLine(l, words); this.duck(true); if (this.still) { this.still = false; this.pause(true) } }).catch(() => { if (this.line === me) { me.until = this.now + len; me.from = this.now; this.onLine(l, words) } })
+    void this.buf('v/' + l.id).then((b) => { if (this.line !== me || c !== this.ctx) return; const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); const gap = this.now < this.shouted ? 0.16 : 0 /* a shout fades first, or it covers the first word */; this.duck(true); s.start(c.currentTime + gap); me.src = s; me.at = c.currentTime + gap + (c.outputLatency || 0); me.until = this.now + gap + b.duration + 0.15; this.onLine(l, words); if (this.still) { this.still = false; this.pause(true) } }).catch(() => { if (this.line === me) { me.until = this.now + len; me.from = this.now; this.onLine(l, words) } })
   }
   /** The game stands still: so does whoever is talking. Afterwards the sentence goes on where it was. */
   pause(on: boolean) {
@@ -129,7 +142,7 @@ class Sound {
   tick(dt: number) {
     this.now += dt
     if (this.line && this.now > this.line.until) { const d = this.line.done; this.line = null; this.onLine(null, []); this.duck(false); d?.() }
-    if (!this.line && this.next) { const n = this.next; this.next = null; if (this.now <= n.until) this.speak(n.l, n.done) }
+    while (!this.line && this.queue.length) { const n = this.queue.shift()!; if (this.now <= n.until) { n.began?.(); this.speak(n.l, n.done) } }
     // a context that says it runs while its clock stands still is dead
     if (this.ctx && this.on && !document.hidden) { if (this.ctx.currentTime === this.lastT) this.stuck += dt; else this.stuck = 0; this.lastT = this.ctx.currentTime }
   }

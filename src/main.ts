@@ -26,12 +26,15 @@ function loop(now: number) {
 let t = 0
 function frameNow(dt: number) { t += dt; frame(dt, t) }
 
+/** What is heard in the first seconds after the button. */
+const opening = () => sound.ahead(['hi', 'nope', 'fifteen', 'back', 'whee1', 'whee2', 'whee3', 'whee4', 'whee5'], ['door', 'splash', 'landwood', 'jump', 'chairroll', 'window', 'whoosh', 'squawk', 'slurp'])
 async function boot() {
+  void opening()
   let n = 0; const step = <T,>(p: Promise<T>) => p.then((v) => { bar.style.transform = `scaleX(${++n / 7})`; return v })
   await Promise.all([step(loadCast()), step(loadType()), step(loadCrowd()), step(document.fonts.load('700 20px "DynaPuff Variable"')), step(initPhysics())])
   fx.init(); game = new Game(); game.onHome = () => void home(); const office = (game.office = new Office(game.r, OFFICE)); await step(office.load()); view.x = office.frame(); view.zoom = office.zoom; mood(OFFICE, true); size(); frameNow(0)
   game.way.put(-400, STOPS[0].page!); game.update(0.016); last = performance.now(); requestAnimationFrame(loop); const w = warm(scene, true)
-  void game.world(0).load(); await step(Promise.race([w, wait(9000)])); game.way.hide(); game.set('title'); go.classList.add('ready'); ready = true; sound.fetchMusic('title'); if (wish) wish(); else sound.greet()
+  void game.world(0).load(); await step(Promise.race([w, wait(9000)])); game.way.hide(); game.set('title'); go.classList.add('ready'); ready = true; sound.fetchMusic('title'); void sound.rest(); if (wish) wish(); else sound.greet()
 }
 void boot()
 // A phone that needs the memory takes the graphics chip away from the page. The paper covers the picture until everything is back on it; if the chip
@@ -44,12 +47,15 @@ void boot()
 }
 
 // ——— buttons
-let first = false, ready = false, wish: (() => void) | null = null
+let first = false, ready = false, turn = 0, wish: (() => void) | null = null
 /** Somebody who taps while it is still loading gets what they tapped, as soon as it is there. */
 function soon(f: () => void) { sound.unlock(); if (ready) return f(); wish = f; go.classList.add('soon') }
-function run() { if (first) return; first = true; game.set('intro'); game.office.start(() => void to(0)) }
+async function run() {
+  if (first) return; first = true; const me = ++turn; if (sound.on) { go.classList.add('soon'); await Promise.race([Promise.all([sound.ready(), sound.ahead(['hi'], ['door'])]), wait(800)]) } if (me !== turn) return // the door and her voice, not only the words
+  game.set('intro'); game.office.start(() => void to(0, true))
+}
 /** To stop i, behind a flying sheet of paper. */
-async function to(i: number) { hud.noFact(); sound.hush(); await hud.wipe(async () => { sound.hush(); await game.start(i) }); first = false }
+async function to(i: number, talking = false) { turn++; hud.noFact(); if (!talking) sound.hush(); await hud.wipe(async () => { sound.hush(); await game.start(i) }); first = false }
 go.onclick = () => soon(run)
 $('#stage').addEventListener('pointerdown', () => { sound.unlock(); if (game?.phase === 'intro') game.office.skip() })
 input.any = () => { sound.unlock(); if (game?.phase === 'intro' && game.office.t > 0.4) game.office.skip() }
@@ -57,7 +63,7 @@ addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (!map.hidden)
 wire($('#stage'))
 // The speaker shows what can be heard. Any tap anywhere starts the sound, unless he has turned it off.
 const speaker = $('#b-sound'); sound.onState = (heard) => { speaker.setAttribute('aria-pressed', String(heard)); speaker.classList.toggle('wait', !heard && sound.on) }; sound.onState(false)
-speaker.onclick = () => sound.toggle(); void sound.play('title')
+speaker.onclick = () => { sound.toggle(); void opening().then(() => sound.rest()) }; void sound.play('title')
 for (const k of ['touchend', 'click', 'keydown'] as const) addEventListener(k, (e) => { if (!sound.heard && !speaker.contains(e.target as Node)) sound.unlock() }, true)
 // the résumé
 /** Everything stands still behind the map and the résumé, the sentence somebody was saying too. */
@@ -68,7 +74,7 @@ cv.inert = true; $('#b-cv').onclick = () => { sound.unlock(); read(!document.bod
 const list = map.querySelector('ol')!
 STOPS.forEach((s, i) => { if (!s.map) return; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${s.map[0]}</b><span>${s.map[1]}</span>`; b.onclick = () => { shut(); soon(() => { if (game.phase === 'title' || game.phase === 'intro') { first = true; game.office.done = null } void to(i) }) }; li.append(b); list.append(li) })
 function shut() { map.hidden = true; hold(); sound.muffle(false) }
-$('#b-map').onclick = () => { if (!map.hidden) return shut(); sound.unlock(); letGo(); map.hidden = false; hold(); sound.muffle(true) }
+$('#b-map').onclick = () => { if (!map.hidden) return shut(); sound.unlock(); letGo(); map.hidden = false; hold(); sound.muffle(true); $('#map .x').focus({ preventScroll: true }) }
 map.onclick = (e) => { if (e.target === map) shut() }; $('#map .x').onclick = shut
 // ——— the end: the same chair, the same noodles
 async function home() {

@@ -5,7 +5,7 @@ import { fx } from '../fx'
 import { view } from '../gfx'
 import { input } from '../input'
 import { Level } from '../level'
-import { PaperWay, print } from '../paperway'
+import { PaperWay, ahead, print } from '../paperway'
 import { sound } from '../sound'
 import { cos, damp, max, ss } from '../util'
 
@@ -13,10 +13,12 @@ import { cos, damp, max, ss } from '../util'
 export abstract class Brink extends Level {
   floor = 'paper' as const; bare = true; step = 0; protected s = 0; protected abstract stop: number; protected way!: PaperWay; private drop0 = 0
   cam: (f: { x: number; y: number; zoom: number; k: number; rise: number }) => void = () => {}; onStop: () => void = () => {}
-  /** The sheet, and what is printed at its start. */
-  protected paper(lines: [string, number][]) {
-    this.way = new PaperWay(this.len, -27, 40, 20); this.way.put(this.x0, { name: '', role: '', when: '', what: '' }); this.way.root.children.forEach((c) => { if ((c as Group).isGroup) c.visible = false })
-    lines.forEach(([t, s], i) => { const m = print(t, 'serif', s); m.position.set(this.x0 + 9.5, [3.7, 2.35, 1.45][i], -5.4); this.root.add(m) })
+  /** What is printed at its start. */
+  protected abstract lines: [string, number][]
+  load() { return ahead(this.lines.map(([t, s]) => [t, 'serif', s])) }
+  protected paper() {
+    this.way = new PaperWay(this.len, -27, 40, 20); this.way.put(this.x0, { name: '', role: '', when: '', what: '' }, true /* none of that is shown here */); this.way.root.children.forEach((c) => { if ((c as Group).isGroup) c.visible = false })
+    this.lines.forEach(([t, s], i) => { const m = print(t, 'serif', s); m.position.set(this.x0 + 9.5, [3.7, 2.35, 1.45][i], -5.4); this.root.add(m) })
   }
   protected next() { this.step++; this.s = 0 }
   protected arrive() {
@@ -34,8 +36,9 @@ export abstract class Brink extends Level {
 }
 export class Edge extends Brink {
   len = 41.7; protected stop = 40; onLeap: () => void = () => {}; /** The desk is there. */ ready = () => true; private told = false
+  protected lines: [string, number][] = [['Education', 1.5], ['Tamkang University', 1], ['B.S. Computer Science, 2015', 0.62]]
   make() {
-    const G = this.go; this.paper([['Education', 1.5], ['Tamkang University', 1], ['B.S. Computer Science, 2015', 0.62]])
+    const G = this.go; this.paper()
     this.page(17, 0.85, 'school'); this.at(22, () => G.say('edge', { over: true })); this.tick((dt) => this.play(dt))
   }
   private play(dt: number) {

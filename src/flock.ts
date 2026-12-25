@@ -60,6 +60,7 @@ export class Flock {
     }
   }
   private pose(b: Bird, dt: number, r: Runner) {
+    if (b.state !== 'free' && r.state !== 'off' && abs(b.x - r.x) < 1.5 && b.y > r.y - 1.4 && b.y < r.y + 1.6) b.z = min(b.z, damp(b.z, r.z - 0.5 - (b.seed % 0.3), 18, dt)) // whoever is that close is behind him, or nobody sees his face
     const a = b.a; a.x = b.x; a.y = b.y; a.z = b.z; if (b.state !== 'free') { a.speed = b.vx; a.vy = b.state === 'air' || b.state === 'slip' ? b.vy : 0; if (b.state === 'run' || b.state === 'stuck') a.mode = abs(b.vx) > (a.mode === 'run' ? 0.2 : 0.7) ? 'run' : 'stand'; else if (b.state === 'air') a.mode = 'air'; a.look = r.a.headAt; if (b.state !== 'slip') a.spin = 0 }
     if (this.mute > 0 && b.i < 6) a.talk(0.1); a.update(dt)
   }

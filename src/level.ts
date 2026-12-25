@@ -7,6 +7,7 @@ import { Actor } from './actor'
 import { fx } from './fx'
 import { scene, view } from './gfx'
 import { Loose, phys } from './phys'
+import type { Say } from './sound'
 import { warm } from './warm'
 import { zoo } from './zoo'
 import { Spring, abs, damp, max, min, rand, sin } from './util'
@@ -20,7 +21,7 @@ export interface Page { x: number; y: number; id: string; gold: boolean; got: bo
 export interface Hook { x: number; y: number; live: boolean; o?: THREE.Object3D; dx: number; dy: number; swing?: (a: number) => void }
 export interface Bunch { x: number; y: number; got: boolean }
 interface Trigger { x: number; fn: () => void; done: boolean }
-export interface Go { run: Runner; flock: Flock; say: (id: string, o?: { over?: boolean; wait?: number; done?: () => void }) => void; sfx: (n: string, o?: { v?: number; r?: number; x?: number }) => void; shake: (k: number) => void; hint: (v: 'jump' | 'slide' | 'banana' | '', text?: string) => void; bark: (n: string) => void; loop: (n: string, v: number, r?: number) => void }
+export interface Go { run: Runner; flock: Flock; say: (id: string, o?: Say) => void; sfx: (n: string, o?: { v?: number; r?: number; x?: number }) => void; shake: (k: number) => void; hint: (v: 'jump' | 'slide' | 'banana' | '', text?: string) => void; bark: (n: string) => void; loop: (n: string, v: number, r?: number) => void }
 
 export abstract class Level {
   x0 = 0; root = new THREE.Group(); t = 0
@@ -31,6 +32,10 @@ export abstract class Level {
   depth = -5
   /** The camera stays down for everything lower than this. */
   calm = 0
+  /** Stretches (from, to) where nobody starts chattering: a line that belongs to that very place is coming. */
+  hushed: [number, number][] = []
+  /** Lifts the ground on the screen (a share of its height). */
+  get lifted() { return 0 }
   constructor(public world: World) {}
   abstract make(): void
   /** What has to be there before make(). */
@@ -72,9 +77,9 @@ export abstract class Level {
   /** What loose things can lie on, above the ground. */
   solid(x: number, y: number, z: number, w: number, h: number, d: number) { this.solids.push(phys.solid(this.x0 + x, y + h / 2, z, w / 2, h / 2, d / 2)) }
   /** A piece that falls out of the sky when he is lead metres away, and stays: then one can stand on it. */
-  fall(name: string, x: number, o: { lead?: number; h?: number; y?: number; z?: number; turn?: number; floor?: Floor; top?: number; inset?: number; plat?: Partial<Plat>; wall?: boolean; sound?: string; land?: () => void; dust?: boolean; quiet?: boolean } = {}) {
+  fall(name: string, x: number, o: { lead?: number; h?: number; y?: number; z?: number; turn?: number; floor?: Floor; top?: number; inset?: number; plat?: Partial<Plat>; wall?: boolean; sound?: string; land?: () => void; dust?: boolean } = {}) {
     const y = o.y ?? 0, b = this.block(name, x, y, o.z ?? 0, o), g = b.o, h = y + (o.h ?? 13); let v = 0, st = 0, w = 0; g.position.y = h; g.visible = false; b.p.live = false; if (b.f) b.f.live = false
-    this.at(x - (o.lead ?? 9), () => { const R = this.go.run, T = max(0.25, (b.p.x0 - 1 - R.x) / max(R.vx, 9)); v = -max(0, (h - y - 23 * T * T) / T); /* it is down before he is there */ st = 1; g.visible = true; if (!o.quiet) this.go.sfx('whistle', { v: 0.5, x: g.position.x }) })
+    this.at(x - (o.lead ?? 9), () => { const R = this.go.run, T = max(0.25, (b.p.x0 - 1 - R.x) / max(R.vx, 9)); v = -max(0, (h - y - 23 * T * T) / T); /* it is down before he is there */ st = 1; g.visible = true })
     this.tick((dt) => {
       if (st === 0 || st === 3) return
       if (st === 1) { v -= 46 * dt; g.position.y += v * dt; g.rotation.z = 0.12 * sin(g.position.y * 0.5 + x); if (g.position.y <= y) { g.position.y = y; const hard = -v; v = -v * 0.2; w = rand(-0.05, 0.05); if (hard > 5) { b.p.live = true; if (b.f) b.f.live = true; this.go.sfx(o.sound ?? 'thud', { x: g.position.x }); this.go.shake(min(1, hard / 34)); if (o.dust !== false) { fx.burst('puff', g.position.x - 1.2, y + 0.15, 6, { vx: -3, vy: 1.6, spread: 1.5 }); fx.burst('puff', g.position.x + 1.2, y + 0.15, 6, { vx: 3, vy: 1.6, spread: 1.5 }) } o.land?.() } else { v = 0; st = 2 } } }
@@ -82,6 +87,10 @@ export abstract class Level {
     }); return b
   }
   /** A piece of the kit. */
+  /** A phone held upright sees further down than the floor goes: this goes on in its colour. */
+  apron(color: string, z = 6.9) { const m = new THREE.Mesh(new THREE.PlaneGeometry(this.len + 16, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color })); m.position.set(this.x0 + this.len / 2, -0.03, z + 4.5); this.root.add(m) }
+  /** The sledge runs into it: it flies off. */
+  knock(o: THREE.Object3D, vx: number, k = 1, spin = 7) { const s = rand(0.7, 1.3) * spin * k; let vy = 8.5 * k; this.go.sfx('crash', { x: o.position.x, v: 0.8 }); this.over(1.6, () => {}, () => { o.visible = false }); this.tick((dt) => { if (!o.visible) return; vy -= 20 * dt; o.position.x += vx * dt; o.position.y += vy * dt; o.position.z -= 3.2 * dt; o.rotation.z -= s * dt; o.rotation.y += s * 0.4 * dt }) }
   put(name: string, x: number, y = 0, z = 0, turn = 0) { const o = this.world.piece(name); o.position.set(this.x0 + x, y, z); o.rotation.y = turn; this.root.add(o); return o }
   /** Something to stand on at x … x + w. o: it moves with this. */
   plat(x: number, w: number, y: number, floor: Floor = this.floor, o?: Partial<Plat>): Plat { const p: Plat = { x0: this.x0 + x, x1: this.x0 + x + w, y, vx: 0, vy: 0, live: true, floor, dx: 0, dy: 0, birds: true, ...o }; if (p.o) { p.dx = p.o.position.x - p.x0; p.dy = p.y - p.o.position.y } this.plats.push(p); return p }

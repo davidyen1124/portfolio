@@ -32,7 +32,7 @@ He runs by himself, left to right. Three things to do, three big buttons (phones
 | Slide | left thumb | ↓, S | under things; in the air = stomp down fast |
 | Banana | over the jump button | X, B, Enter | throws a peel behind: ostriches slip and pile up. Bunches lie around |
 
-- Nobody dies. Bumping into something costs speed and the ostriches come closer. When they reach him they bury him in hugs and cards, read a page
+- Nobody dies. Whoever falls between two roofs comes up again on the feet of an ostrich, in full view. Bumping into something costs speed and the ostriches come closer. When they reach him they bury him in hugs and cards, read a page
   aloud, and he pops out of the top, ahead again. A fall ends on somebody's back or in somebody's cap, and up he goes.
 - Forgiving: late jumps count (coyote time), early ones too, corners are round, pages are pulled in when near.
 - Pages: 25 white ones (facts), 3 gold ones (awards) on harder routes. HUD: pages, ostriches behind him, Résumé, sound, map (jump to any company).
@@ -85,7 +85,7 @@ him: "Where do you see yourself in five years?" Gold: Mobile Hero 2012 (Chinese 
 **8 · Before 2012.** The page is white. `school` (Tamkang University, B.S. Computer Science, 2015). "The page just ends." He hangs on to the last inch of it, looks down, sees his own desk: "After work I make... this stuff." And jumps.
 
 **9 · After hours.** The page lay on his desk the whole time. He lands on it among giant pencils and keeps running, everybody behind him: ten toy wagons, one per side project, each with a real picture of it, its name, somebody acting it out, and a
-page to catch (the card has a link to the real thing). He says the name of each as he gets there. A wagon he lands on rolls. Between them: a pencil, erasers that bounce, string lights to swing from, a ramp, eggs, rice balls that run along, a limbo.
+page to catch (the card has a link to the real thing). He says the name of each as he gets there, and its card goes when he leaves it: nobody else talks here. A wagon he lands on rolls. Between them: a pencil, erasers that bounce, string lights to swing from, a ramp, eggs, rice balls that run along, a limbo.
 
 **10 · Contact.** One more page: "The last page! Nobody ever reads this one." It ends, and this time there is nothing after it. 3,214 ostriches. He turns round: "WHAT do you want?" Janet: "Your email?" They have been standing on it the whole time:
 davidyen1124@gmail.com, eight metres tall. "You could have just ASKED!" "We did! For fifteen minutes!" and they all cheer. Three buttons: Email David, Résumé, GitHub; the big letters are a link too. "Oh! And you dropped these!": every page he missed comes flying back, so the counter ends full.

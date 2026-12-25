@@ -138,6 +138,7 @@ export class Actor {
         for (let i = 0; i < 3; i++) { const q = this.tail[i]; q.x += (this.dir * this.speed + this.drift * 0.85) * shf; q.y += this.vy * shf * 0.7; q.lerp(T3[i], 1 - exp(-(this.fresh ? 1e4 : [26, 15, 10][i]) * dt)) }
       }
     }
+    if (o.tail && !(hang && this.hook)) { d.copy(a); for (let i = 0; i < 3; i++) { const q = this.tail[i], lim = [0.52, 0.52, 0.5][i] * o.tailLen! * s, l = q.distanceTo(d); if (l > lim) q.sub(d).multiplyScalar(lim / l).add(d); d.copy(q) } } // it is as long as it is
     if (fl < 0.6) for (const q of this.tail) q.y = min(q.y, this.y + 0.04 + H * fl * 0.6)
     this.fresh = false; this.pv = sy
   }

@@ -42,7 +42,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 ## Gotchas that already bit once
 - **No shader program may be built while somebody plays.** It stops the picture for up to 15 s on a phone's first visit. `warm()` builds them in the background and draws everything once, off screen. All species have the same number of colours (`PALS`) so that they share one program. Whatever is made later has to be warmed too.
 - A picture of several megapixels goes to the graphics chip in strips (`send()` in `src/warm.ts`): in one piece it stopped the game for 60 ms. The letters of the
-  next printed page are cut out a few per frame (`later` in `src/paperway.ts`). To find the next one: a CPU profile of the frames longer than 28 ms.
+  next printed page are cut out a few per frame (`later` in `src/paperway.ts`), and those of the last two pages before the page is made (`ahead`). To find the next one: a CPU profile of the frames longer than 28 ms.
 - Never draw the scene into a render target: it needs its own version of every program.
 - A world loads while he runs through the one before it. If it isn't ready, he runs on the spot on the printed page; nothing stops.
 - Materials of a world are baked per piece: a kit piece's light doesn't change when it moves, only the animals' shadows do.
@@ -53,6 +53,10 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - iPhones allow sound only from a tap. Any first tap or key starts it (`src/main.ts`), and the speaker shows what can be *heard*, never what is wished for: crossed out until sound
   really runs. Tapping it while nothing is heard always means "on". Headless Chromium has no such rule: `strict` in `Tools/check.mjs` puts it in.
 - The title has music (`title`). `Game.run()` must not silence it: the first company changes the tune.
+- A tap needs a moment (0.3 s on a phone) before anything can be heard. Whoever starts something with a tap waits for it (`sound.ready()`), or the first line is only a caption: for days nobody heard "Hiii! David?" when "Run!" was the first tap.
+- What must sound at once is asked for ahead (`sound.ahead()`); everything else is fetched quietly after the title (`sound.rest()`). Before that, every noise was silent the first time it was needed.
+- `say()`: whoever has begun a sentence ends it, the next one waits. What a page is about (`key`) goes before chatter, `over` waits as long as it takes; chatter whose moment has passed is dropped. A shout without a caption (`bark`) stays quiet while somebody talks. After adding lines run `Tools/hear.mjs`: it lists every line that is never heard or cut.
+- A line about something one can see ("Where's the X?", the tortoise's question) needs its place to itself: `L.hushed.push([from, to])` keeps chatter out of that stretch. After hours is hushed all the way, or the names come a wagon late.
 - A track's loop points are in `src/music.json`: MP3 files start with a gap that decoders don't agree on.
 - `voices.py` rewrites `src/voices.json` after every line, which reloads the dev server's page.
 - `◀` and `▶` turn into emoji on an iPhone. Draw arrows.
@@ -84,5 +88,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 npm run build && npm run preview &
 npm run check      # four silent browsers, about a minute; pictures land in .cache/shots
 ```
+With the dev server: `node Tools/moments.mjs 402x712t` presses every button at bad moments (1 minute), and `node Tools/hear.mjs 402x712t` plays a whole round and says which
+lines and noises could not be heard (the other tests are muted and may play sound without a tap, so they notice nothing).
 Then look at the pictures: a check that passes says nothing about how it looks. With the dev server: `node Tools/whole.mjs 951x537t name` plays one whole
 round at normal speed (4 minutes) and counts programs, pictures and stalls; `node Tools/mix.mjs 3 40 out.webm` records what a stretch sounds like, silently.

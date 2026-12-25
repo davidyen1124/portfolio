@@ -32,6 +32,8 @@ export class Runner {
   /** Gets on. */
   mount(r: NonNullable<Runner['ride']>) { this.ride = r; this.slip = this.x - r.x(); /* he slides into his seat */ this.state = 'ride'; this.hopY = max(0, this.y - r.y()); this.dip = min(0, this.y - r.y()); /* from the ground: a hop over the rim */ this.board = this.dip < -0.12 ? 0 : 1; if (!this.board) { this.place.sfx('jump', { v: 0.5 }); this.a.thump(-2) } this.hopV = min(this.vy, 0); this.on = null; this.hook = null; this.a.spin = 0; this.spinV = 0; this.a.thump(2) }
   /** Gets off, thrown forward. */
+  /** Out of the pile. Whoever sat in front of something goes up in front of it. */
+  freed(w: Wall | null) { this.toss(12.5, 9); if (w) { this.over = w; this.bumped = 0.7 } }
   leap(vy = 9, vx = 9) { if (this.state !== 'ride') return; this.ride = null; this.a.hands = [null, null]; this.a.flat = 1; this.a.bow = 0; this.toss(vy, vx) }
   update(dt: number) {
     const L = this.place.level(), a = this.a; this.stun = max(0, this.stun - dt); this.boost = max(0, this.boost - dt); this.bumped = max(0, this.bumped - dt); this.safe = max(0, this.safe - dt)

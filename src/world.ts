@@ -160,6 +160,8 @@ export class World {
     for (const m of this.mids) m.m.position.x = x - mod(x, m.w)
     for (const s of this.laid) s.o.visible = s.x + s.len > x - half * 2.1 - 2 && s.x < x + half * 2.1 + 2
   }
+  /** Seen from another place, in that place's light. */
+  peek() { this.root.visible = true; if (!this.root.parent) scene.add(this.root) }
   show(on: boolean) { this.root.visible = on; if (on) { if (!this.root.parent) scene.add(this.root); this.setMood(); sun.intensity = 1 } }
   setMood() { mood(this.mood); aim.set(...(this.info.key.dir as [number, number, number])).normalize() }
   has(name: string) { return this.kit.has(name) }

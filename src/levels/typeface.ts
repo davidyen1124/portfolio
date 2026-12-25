@@ -1,5 +1,5 @@
 // Typeface: a printing hall that eats weight. Bundles are pressed flat, builds are fired, letters come from the ceiling.
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { fx } from '../fx'
 import { Level } from '../level'
 import { Loose, phys } from '../phys'
@@ -9,6 +9,7 @@ import { clamp, damp, rand, sin, ss } from '../util'
 export class Typeface extends Level {
   len = 214; floor = 'wood' as const
   make() {
+    this.apron('#3d3226'); { const m = new THREE.Mesh(new THREE.PlaneGeometry(this.len + 16, 14), new THREE.MeshBasicMaterial({ color: '#17110c' })); m.position.set(this.x0 + this.len / 2, 19.2, -9.3); this.root.add(m) } // and above the roof is more roof
     const G = this.go, R = G.run, F = G.flock
     // ——— goats eat what is printed
     const eat = this.actor('goat', 9, 0, -2.2, { yaw: -0.2, hold: '' }, (a, _d, t) => { a.bow = 0.25 + 0.12 * sin(t * 9) }); eat.mood('happy'); this.at(4, () => { G.say('paper', { wait: 1.5 }); G.sfx('chew'); fx.burst('sheet', eat.x, 1.1, 4, { z: -1.9, vy: 2 }) })

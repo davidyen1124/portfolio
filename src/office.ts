@@ -10,7 +10,7 @@ import type { Herd } from './species'
 import { drawn, SERIF } from './print'
 import { faces, printed, World } from './world'
 import { zoo } from './zoo'
-import { clamp, damp, lerp, min, rand, sin, ss } from './util'
+import { clamp, damp, lerp, max, min, rand, sin, ss } from './util'
 
 const V = THREE.Vector3, BIG = 1.5, OWN = 1.12
 export class Office {
@@ -36,23 +36,24 @@ export class Office {
   private near() { return view.tall ? (this.back ? 0.66 : min(0.84, 8.2 / base())) : this.back ? 0.95 : 0.84 }
   /** How far the floor moves up in the picture. */
   get rise() { const g = view.ground - view.rise, low = view.tall || view.aspect < 1.8; return this.back ? (view.tall ? 0.1 : 0.12) : this.step >= 1 && low ? 0.19 - g : view.tall ? 0.25 - g : 0 }
-  start(done: () => void) { this.done = done; this.step = 1; this.at = this.t; const a = this.r.a; sound.hit('door', { x: -4.6 }); sound.say('hi', { over: true }); a.face('shock', 3); a.mood('shock'); a.look = this.janet.headAt; a.thump(-2) }
-  skip() { if (this.done) { const d = this.done; this.done = null; d() } }
+  start(done: () => void) { this.done = done; this.step = 1; this.at = this.t; const a = this.r.a; sound.hit('door', { x: max(-4.6, view.x - view.w * 0.55) /* upright it stands outside the picture */ }); sound.say('hi', { over: true }); a.face('shock', 3); a.mood('shock'); a.look = this.janet.headAt; a.thump(-2) }
+  /** Not before she has asked: whoever taps twice would never hear why he runs. */
+  skip() { if (this.done && this.step > 1) { const d = this.done; this.done = null; d() } }
   update(dt: number, t: number) {
     this.t += dt; const a = this.r.a, j = this.janet, s = this.t - this.at; let cam = this.frame()
     if (this.back && this.step === 0) { // it starts all over again
-      const w = this.t; if (w - dt <= 1.4 && w > 1.4) { sound.say('noodles', { over: true }); a.face('sad', 3); a.look = new V(1.95, 1.2, 2) } if (w > 5 && w - dt <= 5) { sound.hit('door', { x: -4.6 }); sound.say('hi2', { over: true }); a.face('shock', 4); a.look = j.headAt; a.thump(-2) }
+      const w = this.t; if (w - dt <= 1.4 && w > 1.4) { sound.say('noodles', { over: true }); a.face('sad', 3); a.look = new V(1.95, 1.2, 2) } if (w > 5 && w - dt <= 5) { sound.hit('door', { x: max(-4.6, view.x - view.w * 0.55) /* upright it stands outside the picture */ }); sound.say('hi2', { over: true }); a.face('shock', 4); a.look = j.headAt; a.thump(-2) }
       if (w > 5) { const s2 = w - 5, k = ss(0.05, 0.6, s2); this.kick(dt); this.zoom = lerp(this.near(), this.back && view.tall ? 0.66 : this.fit(1), ss(0, 0.7, s2)); j.x = lerp(-5.2, view.tall ? -1.15 : -3.3, k); j.z = lerp(-5.6, -1.5, k); j.look = a.headAt; j.reachOut = 1.5 * ss(0.15, 0.9, s2) * (1 - ss(5, 6, s2)); if (sound.speaking?.who === 'janet') j.talk(0.1); cam += (view.tall ? -0.8 : -0.9) * ss(0.1, 0.8, s2); if (s2 > 4) a.mood('sleepy') } if (sound.speaking?.who === 'david') a.talk(0.1)
     } else if (this.step === 0) { this.zoom = this.near(); if ((this.glance -= dt) < 0) { this.glance = rand(2.5, 5); a.look = this.bowl.busy ? null : new V(rand(-1, 3), rand(0.8, 2), 6) } }
     if (this.step === 1) { // a very long neck comes in
       const k = ss(0.05, 0.6, s); this.kick(dt); this.zoom = lerp(this.near(), this.fit(1), ss(0, 0.6, s)); j.x = lerp(-5.2, view.tall ? -1.15 : -3.3, k); j.z = lerp(-5.6, -1.5, k); j.look = a.headAt; j.reachOut = 1.5 * ss(0.15, 0.9, s); if (sound.speaking?.who === 'janet') j.talk(0.1); cam += view.tall ? -0.8 * ss(0.1, 0.7, s) : -0.9 * ss(0.1, 0.8, s)
       if (s > 0.25) this.bowl.drop(a)
-      if (s > 2.35) { this.step = 2; this.at = this.t; sound.say('nope', { over: true }); a.look = new V(4, 2, 6); a.face('scared', 2) }
+      if (s > 2.35 && (sound.speaking?.id !== 'hi' || s > 4.2)) { this.step = 2; this.at = this.t; sound.say('nope', { over: true }); a.look = new V(4, 2, 6); a.face('scared', 2) }
     } else if (this.step === 2) { // nope
       cam += (view.tall ? -0.8 : -0.9) * (1 - ss(0, 0.5, s)); if (sound.speaking?.who === 'david') a.talk(0.1); j.reachOut = damp(j.reachOut, 0.4, 3, dt)
       if (s > 0.75) { this.step = 3; this.at = this.t; a.mode = 'air'; a.vy = 6; a.yaw = 1.1; sound.hit('jump'); sound.hit('chairroll', { v: 0.6 }); this.others.forEach((o, i) => { o.go = 0.35 + i * 0.16; o.a.speed = 7; o.a.mode = 'run'; o.a.mood('joy') }) }
     } else if (this.step === 3) { // out of the window
-      cam += (view.tall ? 1.5 : 1.2) * ss(0.1, 1, s); const c = this.chair.getObjectByName('seat') ?? this.chair; c.rotation.y += dt * 14 * Math.exp(-s * 1.2); this.chair.position.set(2 - 2 * ss(0.05, 0.95, s), 0, 2.6 * ss(0.05, 0.8, s)) // it rolls out of everybody's way, towards us
+      cam += view.tall ? 2.4 * ss(0, 0.75, s) : 1.2 * ss(0.1, 1, s); const c = this.chair.getObjectByName('seat') ?? this.chair; c.rotation.y += dt * 14 * Math.exp(-s * 1.2); this.chair.position.set(2 - 2 * ss(0.05, 0.95, s), 0, 2.6 * ss(0.05, 0.8, s)) // it rolls out of everybody's way, towards us
       a.scale = lerp(BIG, OWN, ss(0.6, 1.35, s)); /* while he flies away from us: nobody sees him shrink */ this.kick(dt)
       if (s < 0.3) { const u = s / 0.3; a.x = lerp(2, 3.1, u); a.y = 1.05 * (1 - u) + 1.4 * u * (1 - u); a.z = lerp(0.3, -0.6, u); a.vy = 4 - 14 * u } else if (s < 0.62) { a.mode = 'run'; a.vy = 0; a.y = 0; const u = (s - 0.3) / 0.32; a.x = lerp(3.1, 3.7, u); a.z = lerp(-0.6, -1.6, u); a.speed = 8; a.yaw = 1.9 } else { const u = clamp((s - 0.62) / 0.75); a.mode = 'air'; a.x = lerp(3.7, 4.9, u); a.z = lerp(-1.6, -7, u); a.y = 9.2 * u * (1 - u) - 1.6 * u; a.vy = 6 - 16 * u; a.yaw = 2.5; if (s - dt < 0.62) { sound.hit('window', { x: 4.4 }); sound.hit('whoosh'); sound.bark('whee'); fx.burst('sheet', 3.8, 1.4, 14, { vx: 2, vy: 4, z: -1.6 }) } }
       j.mode = 'run'; j.speed = 7; const q = clamp((s - 0.1) / 1.5); path(j, q, view.tall ? -1.15 : -3.3, -1.5); if (s > 1.0 && s - dt <= 1.0) sound.say('fifteen', { over: true }); if (sound.speaking?.who === 'janet') j.talk(0.1)
