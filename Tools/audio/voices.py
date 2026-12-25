@@ -139,7 +139,7 @@ def generate(fn, seed, **kw):
     for _ in range(4):      # now and then it says nothing at all
         mx.random.seed(s); r = list(fn(**kw)); s += 100
         if r: break
-    y = np.concatenate([np.array(x.audio, np.float32) for x in r]); mx.clear_cache(); return y
+    y = np.concatenate([np.array(x.audio, np.float32) for x in r] or [np.zeros(SR // 10, np.float32)]); mx.clear_cache(); return y
 def refpath(who, mode): first = next(iter(CAST[who])); return ART / (f'{who}.wav' if mode == first else f'{who}-{mode}.wav')
 
 def design(whos, n=4):
@@ -169,9 +169,9 @@ def hear(a):
     return r['text'].strip(), [(w['word'].strip(), max(0, float(w['start']) - .2), max(0, float(w['end']) - .2)) for s in r['segments'] for w in s.get('words', [])]
 def trim(a, sr=SR):
     """Silence at both ends (≤ 15 ms left in front); how much was cut in front."""
-    n = int(sr * .008); e = np.sqrt(uniform_filter1d(a.astype(np.float64) ** 2, n)); on = np.where(e > max(.004, e.max() * .03))[0]
+    n = int(sr * .008); e = np.sqrt(np.maximum(0, uniform_filter1d(a.astype(np.float64) ** 2, n))); on = np.where(e > max(.004, e.max() * .03))[0]; off = np.where(e > max(.0022, e.max() * .011))[0]
     if not len(on): return a, 0
-    i, j = max(0, on[0] - int(.012 * sr)), min(len(a), on[-1] + int(.1 * sr)); y = a[i:j].copy()
+    i, j = max(0, on[0] - int(.012 * sr)), min(len(a), max(on[-1], off[-1]) + int(.13 * sr)); y = a[i:j].copy()
     k = min(len(y), int(.004 * sr)); y[:k] *= np.linspace(0, 1, k); k = min(len(y), int(.04 * sr)); y[-k:] *= np.linspace(1, 0, k)
     return y, i / sr
 def align(text, W, off, d):
@@ -219,7 +219,7 @@ def colour(who, a, i=None):
     for f in (FX.get(who), PLACE.get(i)):
         if f: a = wear(f, a)
     return a
-def tempo(who): return FX.get(who, {}).get('tempo', 1.0)
+def tempo(who, i=None): return FX.get(who, {}).get('tempo', 1.0) * PLACE.get(i, {}).get('tempo', 1.0)
 def wear(f, a):
     if f.get('semis') or f.get('tempo'):
         t, u = C / 'rb-in.wav', C / 'rb-out.wav'; sf.write(t, a, SR, subtype='FLOAT'); subprocess.run(['rubberband', '-3', '-q', '-p', str(f.get('semis', 0)), '-T', str(f.get('tempo', 1.0)), *(['-F'] if f.get('formant') else []), str(t), str(u)], check=True, stdin=subprocess.DEVNULL, capture_output=True); a = sf.read(u)[0]
@@ -234,27 +234,40 @@ FX = {
     'goat': dict(bleat=(8.5, .055)),
     'moose': dict(semis=-3, tempo=.9),
     'hippo': dict(semis=-2, tempo=.9),
-    'frog1': dict(semis=3.5, croak=(38, .5)),
-    'frog2': dict(semis=2.5, croak=(46, .5)),
+    'frog1': dict(semis=3.5, croak=(36, .68)),
+    'frog2': dict(semis=2.5, croak=(44, .68)),
+    'crowd2': dict(semis=-2),      # less little girl
     'owl1': dict(semis=-1, af='equalizer=f=420:t=o:w=1.2:g=6,lowpass=f=6500'),
     'owl2': dict(semis=-1, af='equalizer=f=480:t=o:w=1.2:g=6,lowpass=f=7000'),
     'tortoise': dict(semis=-1.5, tempo=.8),
 }
 PLACE = {      # by line
+    'hour': dict(tempo=.83),
+    'c_node': dict(tempo=1.2),
     'thex': dict(af='highpass=f=180,lowpass=f=1500,aecho=0.8:0.6:18|31:0.35|0.25'),      # behind a pane
     'b_ok': dict(af='lowpass=f=900,aecho=0.8:0.5:12:0.25'),      # under a pile
     'circle': dict(af='equalizer=f=160:t=o:w=1.5:g=7,acompressor=threshold=0.08:ratio=4:makeup=2,lowpass=f=9000'),      # right on the microphone
 }
 SAY = {      # other spellings to try when the voice gets a word wrong
-    'back': ["It goes backwards! That's how rez-oo-mays work!", "It goes backwards! That's how rezza-mays work!"],
-    'paper': ["Is this your rez-oo-may? ... Delicious.", "Is this your rezza-may? Delicious."],
+    'back': ["It goes backwards! That's how résumés work!", "It goes backwards! That's how rez-oo-mays work!", "It goes backwards. That's how... rezzumays work!"],
+    'paper': ["Is this your résumé? ... ... Delicious.", "Is this your rez-oo-may? ... ... Mmm. Delicious.", "Is this your rezzumay? ... Delicious."],
+    'p_zoom': ["Zoom! That's now. Don't ask what I do there!", "Zoom! That's now! Shhh... don't ask what I do there.", "Zoom! That's now. Um... don't ask what I do there."],
     'p_chocolabs': ["Choco labs! There's no chocolate. I checked.", "Chocolate Labs! There's no chocolate... I checked."],
     'ninety': ["Ninety percent coverage!", "Ninety percent cover-idge!"],
     'twosec': ["Now it takes two SECONDS!", "Now it takes two secondssss!"],
     'ohhh': ["Ohhhhhhhh!", "Oooooooh!", "Oh... ohhhhh!"],
     'exam': ["Shhh! I have an exam!", "Shhhhh... I have an exam!"],
-    'who': ["Whoo?", "Hoo? Who?"], 'who2': ["Whoooooo?", "Hoooooo?"],
-    'aah1': ["Aaaaaaaaaah!", "AAAAAAAAH!"], 'aah2': ["Waaaaaaaaah!", "Waaah! Waaaaah!"], 'aah3': ["No no no no no!", "Nonono no no no!"], 'hup4': ["Hyup!", "Hah!"], 'whee3': ["Whoaaaaaa!", "WHOOOOAAA!"],
+    'who': ["Whoo?", "Hooo?"], 'who2': ["Whoooooo?", "Hoooooo?"],
+    'p_yahoo': ["YAAAAA-HOOOO! Four and a half years of numbers.", "Yeee-HAW! Yahoo! Four and a half years of numbers.", "YA-HOOOOOO! Four and a half years of numbers!"],
+    'brakes': ["BRAAAAKES!", "BRAKES!!! "], 'downhill': ["DOWNHILLLLL!", "DOWN HILL!"], 'installs': ["A hundred and fifty thousand... IN-STALLS!", "A hundred and fifty thousand INSTALLS!"],
+    'phew': ["Whew! No thank you!", "Hhhhoo! No thank you!"], 'noodles': ["Finally... They're cold.", "Oh. Finally... ... they're cold."],
+    'f_cake': ["Happy birthday... ... sorry.", "Happy birthday. ... Sorry."], 'standing': ["You're standing on it.", "You're... standing on it."],
+    'ab': ["A? ... Or B?", "Hmm. A? Or... Bee?"], 'lcp': ["Blurry... ... blurry... ... there! Faster photos!", "Blurry? ... Blurry... THERE! Faster photos!"],
+    'email': ["Your... ... email?", "Um... your... email?"], 'fifteen': ["It's only fifteen MINUTES!", "WAIT! It's only fifteen minutes!"],
+    'tested': ["Tested! Tested! Tested!", "Tested. Tested. Tested."], 'pine1': ["PINEAPPLE!", "PINE-APPLE!!"], 'pine2': ["NO!! Pineapple!", "NO pineapple!"],
+    'js': ["Sixty-five percent smaller! I feel... flat.", "Sixty-five percent smaller! I feel... ... flat.", "Sixty five percent smaller! ... I feel, flat."],
+    'mind': ["Do you MIND?", "Huh? ... Do you MIND?"], 'c_react': ["He does REACT!!!", "He DOES react!!", "He does... REACT!"], 'c_node': ["Node dot Jay Ess! Oh, my heart!", "Node dot J S! Oh my heart!"],
+    'aah1': ["Aaaaaaaaaah!", "Noooooooooo!", "Aaaaah! Help!", "Aaaa-aaaaa-aaah!"], 'aah2': ["Waaaaaaaaah!", "Whoaaaaaaaaa!", "Aaaaah! No!", "Aaaa-aaaaa-aaah!"], 'aah3': ["No no no no no!", "Nonono no no no!"], 'hup4': ["Hyup!", "Hah!", "Hnngh!"], 'whee3': ["Whoaaaaaa!", "WHOOOOAAA!"],
 }
 QUIET = dict(odd=-19.0, f_pig=-19.0, exam=-19.0)      # whispers stay small
 def finish(a, dst, at=-16.0, br='72k', hp=90):
@@ -269,12 +282,68 @@ def finish(a, dst, at=-16.0, br='72k', hp=90):
         y = y * 10 ** ((-1.6 - pk) / 20)
     return len(z) / OSR
 
+# ── what the model will not do on request: whispering and the long scream ──
+def whisper(a):
+    """The same mouth without the voice: where the voice buzzes, each frame keeps its smooth spectral shape with random phase; hisses and clicks stay as they were."""
+    from scipy.signal import stft, istft, butter, sosfilt
+    n, h = 512, 128; _, _, X = stft(a.astype(float), SR, nperseg=n, noverlap=n - h); rng = np.random.default_rng(3)
+    c = np.fft.irfft(np.log(np.abs(X) + 1e-6), axis=0); c[28:-27] = 0; env = np.exp(np.fft.rfft(c, axis=0).real)      # the harmonics are gone, the vowel is left
+    env *= np.sqrt(np.sum(np.abs(X) ** 2, 0) / (np.sum(env ** 2, 0) + 1e-12))
+    Z = env * np.exp(2j * np.pi * rng.random(X.shape))
+    f = np.fft.rfftfreq(n, 1 / SR); Z *= (np.clip(f / 900, .12, 1) * np.where(f > 6000, .6, 1))[:, None]      # breath has little chest in it
+    x = np.pad(a.astype(float), (n, n)); v = []
+    for k in range(X.shape[1]):      # how much does this frame buzz
+        q = x[n // 2 + k * h:n // 2 + k * h + n]; q = q - q.mean() if len(q) else q; r = np.correlate(q, q, 'full')[len(q) - 1:]; v.append(r[48:400].max() / (r[0] + 1e-12) if len(r) > 400 else 0)
+    v = uniform_filter1d(np.clip((np.array(v) - .15) / .25, 0, 1), 3)
+    Z *= np.sqrt(np.sum(np.abs(X) ** 2, 0) / (np.sum(np.abs(Z) ** 2, 0) + 1e-12)) * .9
+    _, y = istft(Z * v + X * (1 - v), SR, nperseg=n, noverlap=n - h); y = y[:len(a)]
+    return sosfilt(butter(2, 250, 'high', fs=SR, output='sos'), y)
+def post(i, a, W):
+    """By line, after the costume. W = [(word, start, end)] of what was heard; comes back moved along with the sound."""
+    f = POST.get(i); W = list(W)
+    if not f: return a, W
+    def word(k):      # where word k begins: a number (from the end if negative) or the first word that starts like this
+        if isinstance(k, int): j = k % max(1, len(W))
+        else: j = next((n for n, w in enumerate(W) if squash(w[0]).startswith(k)), None)
+        return None if j is None or not W else W[j][1]
+    def splice(p, q):      # joined with 12 ms of blend
+        x = min(int(.012 * SR), len(p), len(q)); r = np.linspace(0, 1, x); return np.concatenate([p[:len(p) - x], p[len(p) - x:] * (1 - r) + q[:x] * r, q[x:]])
+    if 'stretch' in f:      # from the start of a word to the end (or for that word alone)
+        k, factor, *one = f['stretch']; t0 = word(k)
+        if t0 is not None:
+            c = int((t0 + .03) * SR); end = len(a)
+            if one:
+                nxt = [w[1] for w in W if w[1] > t0 + .05]; end = int(min(nxt) * SR) if nxt else len(a)
+            mid = wear(dict(tempo=1 / factor, semis=f.get('lift', 0)), a[c:end]); grow = (len(mid) - (end - c)) / SR; t1 = end / SR; y = splice(a[:c], mid); a = splice(y, a[end:]) if end < len(a) else y
+            move = lambda t: t if t <= t0 else t0 + (t - t0) * factor if t <= t1 else t + grow
+            W = [(w, move(s), move(e)) for w, s, e in W]
+    if 'gap' in f:      # a beat of silence before a word
+        k, d = f['gap']; t0 = word(k)
+        if t0 is not None:
+            lo, hi = max(int(.15 * SR), int((t0 - .22) * SR)), min(len(a), int((t0 + .1) * SR)); e = uniform_filter1d(a[lo:hi].astype(float) ** 2, int(.02 * SR)); c = lo + int(np.argmin(e)) if hi > lo else int(t0 * SR); n = int(.02 * SR); head = a[:c].copy(); tail = a[c:].copy(); head[-n:] *= np.linspace(1, 0, min(n, len(head))); tail[:n] *= np.linspace(0, 1, min(n, len(tail))); a = np.concatenate([head, np.zeros(int(d * SR)), tail]); W = [(w, s if s < t0 else s + d, e if e <= t0 else e + d) for w, s, e in W]
+    if 'whisper' in f:
+        t0 = word(f['whisper'])
+        if t0 is not None:
+            c = max(0, int((t0 - .04) * SR)); z = whisper(a[c:]); ref = np.sqrt(np.mean(a[c:] ** 2)) + 1e-9; z *= ref / (np.sqrt(np.mean(z ** 2)) + 1e-9) * (.55 if c else 1); mix_ = f.get('mix', 0); a = np.concatenate([a[:c], z * (1 - mix_) + a[c:][:len(z)] * mix_ * .6])
+    if 'cut' in f:      # everything from this word on is dropped
+        t0 = word(f['cut'])
+        if t0 is not None: a = a[:int(max(.2, t0 - .03) * SR)]; W = [w for w in W if w[1] < t0]
+    if 'fade' in f:      # a scream the model stops in mid-air
+        n = min(len(a), int(f['fade'] * SR)); a = a.copy(); a[-n:] *= np.linspace(1, 0, n) ** 1.4
+    return a, W
+POST = {
+    'odd': dict(whisper=0, mix=.08), 'f_pig': dict(whisper=0, mix=.08), 'exam': dict(whisper=0, mix=.12), 'f_momo': dict(whisper=0, mix=.45),
+    'twosec': dict(stretch=(-1, 1.6)), 'js': dict(gap=(-1, .4), stretch=(-1, 1.35), lift=-2.5), 'ninety': dict(stretch=(-1, 1.7)), 'brakes': dict(stretch=(0, 1.5), lift=1), 'downhill': dict(stretch=(0, 2.1), lift=1), 'ohhh': dict(stretch=(0, 2.4)),
+    'who': dict(stretch=(0, 1.5)), 'who2': dict(stretch=(0, 2.0)), 'aah1': dict(cut='help', fade=.2), 'aah2': dict(cut='hoo', fade=.2), 'whee1': dict(stretch=(0, 1.8)),
+    'email': dict(gap=(1, .45)), 'after': dict(gap=(-2, .3)), 'b_role': dict(stretch=('really', 1.6, True)),
+}
+
 # ── lines ──
 MODE = {      # line or bark -> mood of its speaker's voice (else the first)
   **{i: 'shout' for i in ('what', 'justask', 'downhill', 'brakes', 'threethousand', 'installs', 'twosec', 'space', 'g_hack', 'g_band', 'g_food', 'p_yahoo', 'ninety', 'aah', 'whee')},
-  **{i: 'calm' for i in ('odd', 'f_pig', 'hour', 'js', 'standing', 'noodles', 'f_cake', 'f_rave', 'f_momo', 'threehundred', 'edge', 'after')},
+  **{i: 'calm' for i in ('odd', 'f_pig', 'f_bus_no', 'hour', 'js', 'standing', 'noodles', 'f_cake', 'f_rave', 'f_momo', 'threehundred', 'edge', 'after')},
   **{i: 'run' for i in ('b_minute', 'b_sync', 'b_fan', 'b_role', 'b_journey', 'b_salary', 'b_connect', 'b_ohno')},
-  'email': 'soft',
+  'email': 'soft', 'c_react': 'run',
 }
 PICKF = ART / 'picks.json'
 def picks(): return json.loads(PICKF.read_text()) if PICKF.exists() else {}
@@ -316,6 +385,9 @@ def rank(r, say, who): return (-min(1.0, round(r['q'] + .02, 1)), abs(r['d'] - w
 
 MARQUEE = ('hi', 'nope', 'fifteen', 'what', 'email', 'standing', 'ohhh', 'justask', 'wedid', 'hi2', 'twosec')
 def good(r, say, who): return r['q'] >= .97 and r['junk'] < .15 and .65 < r['d'] / want(say, who) < 1.45
+def voiced(i, who, x):
+    """A finished take: costume, then the line's own trick -> (sound, words at their new times)"""
+    r = x; a = colour(who, r['a'], i); W = [(w, s / tempo(who, i), e / tempo(who, i)) for w, s, e in r['W']]; return post(i, a, W)
 def make(only=None):
     L, B = script(); J = ROOT / 'src/voices.json'; old = json.loads(J.read_text()) if J.exists() else {}; S = C / 'stamps.json'; st = json.loads(S.read_text()) if S.exists() else {}; P = picks()
     todo = []
@@ -323,7 +395,7 @@ def make(only=None):
         if only and l['id'] not in only and l['who'] not in only: continue
         i, who, say = l['id'], l['who'], l.get('say') or l['text']; mode = MODE.get(i, next(iter(CAST[who])))
         if i in P: say = P[i][0]
-        key = f"{say}|{P.get(i, 'auto')}|{hashlib.sha1(refpath(who, mode).read_bytes()).hexdigest()[:8]}|{FX.get(who)}|{PLACE.get(i)}|{QUIET.get(i)}"
+        key = f"{say}|{P.get(i, 'auto')}|{hashlib.sha1(refpath(who, mode).read_bytes()).hexdigest()[:8]}|{FX.get(who)}|{PLACE.get(i)}|{QUIET.get(i)}|{POST.get(i)}"
         if st.get(i) == key and (OUT / f'{i}.mp3').exists() and i in old: continue
         todo.append(dict(i=i, who=who, mode=mode, say=say, text=l['text'], key=key, R=[]))
     left = todo
@@ -338,8 +410,8 @@ def make(only=None):
         for x in left:
             r = min(x['R'], key=lambda r: rank(r, x['say'], x['who']))
             if not (x['i'] in P or good(r, x['say'], x['who']) or round_ == [5]): nxt.append(x)
-            d = finish(colour(x['who'], r['a'], x['i']), OUT / f"{x['i']}.mp3", QUIET.get(x['i'], -16.0))
-            V = json.loads(J.read_text()) if J.exists() else {}; V[x['i']] = dict(d=round(d, 2), w=align(x['text'], [(w, a_ / tempo(x['who']), b_ / tempo(x['who'])) for w, a_, b_ in r['W']], 0, d)); J.write_text(json.dumps(V, separators=(',', ':')) + '\n')
+            a, W = voiced(x['i'], x['who'], r); d = finish(a, OUT / f"{x['i']}.mp3", QUIET.get(x['i'], -16.0))
+            V = json.loads(J.read_text()) if J.exists() else {}; V[x['i']] = dict(d=round(d, 2), w=align(x['text'], W, 0, d)); J.write_text(json.dumps(V, separators=(',', ':')) + '\n')
             if x not in nxt:
                 st = json.loads(S.read_text()) if S.exists() else {}; st[x['i']] = x['key']; S.write_text(json.dumps(st))
                 print(f"{r['q']:.2f} {d:4.1f}s take {r['s']}/{len(x['R'])} {x['who']:8s} {x['i']}: {r['heard']}", flush=True)
@@ -359,7 +431,9 @@ def barks(only=None):
             for s in seeds:
                 a, _ = sf.read(speak(who, mode, P[i][0] if i in P else t, s)); a, _ = trim(a); R.append((len(a) / SR, s, a))
             want_ = dict(hup=.35, ow=.6, whee=1.0, aah=1.1, yes=.55)[k]; R.sort(key=lambda r: abs(r[0] - want_)); d0, s, a = R[0]
-            d = finish(colour(who, a), OUT / f'{i}.mp3'); V = json.loads(J.read_text()) if J.exists() else {}; V[i] = dict(d=round(d, 2)); J.write_text(json.dumps(V, separators=(',', ':')) + '\n'); print(i, t, f'take {s}', round(d, 2), flush=True)
+            if i in POST: a, _ = post(i, colour(who, a), judge(t, who, rawpath(who, mode, P[i][0] if i in P else t, s))['W'])
+            else: a = colour(who, a)
+            d = finish(a, OUT / f'{i}.mp3'); V = json.loads(J.read_text()) if J.exists() else {}; V[i] = dict(d=round(d, 2)); J.write_text(json.dumps(V, separators=(',', ':')) + '\n'); print(i, t, f'take {s}', round(d, 2), flush=True)
 
 def takes(ids, n=5):
     L, B = script(); D = C / 'takes'; LN = {l['id']: l for l in L}; TJ = D / 'takes.json'; T = json.loads(TJ.read_text()) if TJ.exists() else {}; J = []; plan = {}
@@ -370,7 +444,7 @@ def takes(ids, n=5):
     speak_all(J)
     for i, (who, mode, say, combos) in plan.items():
         for m, (v, s) in enumerate(combos, 1):
-            r = judge(v, who, rawpath(who, mode, v, s)); finish(colour(who, r['a'], i), D / f'{i}~{m}.mp3', QUIET.get(i, -16.0)); T[f'{i}~{m}'] = dict(say=v, seed=s, q=round(r['q'], 2), junk=round(r['junk'], 2), d=round(r['d'], 2), heard=r['heard']); print(f"{r['q']:.2f} {r['d']:4.1f}s junk {r['junk']:.1f} {i}~{m}: {r['heard']}", flush=True)
+            r = judge(v, who, rawpath(who, mode, v, s)); finish(voiced(i, who, r)[0], D / f'{i}~{m}.mp3', QUIET.get(i, -16.0)); T[f'{i}~{m}'] = dict(say=v, seed=s, q=round(r['q'], 2), junk=round(r['junk'], 2), d=round(r['d'], 2), heard=r['heard']); print(f"{r['q']:.2f} {r['d']:4.1f}s junk {r['junk']:.1f} {i}~{m}: {r['heard']}", flush=True)
         TJ.write_text(json.dumps(T, indent=0))
 def pick(choices):
     T = json.loads((C / 'takes/takes.json').read_text()); P = picks()

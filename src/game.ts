@@ -136,8 +136,8 @@ export class Game implements Place {
     hud.fact(id, his); L.fact(id, his); if (GOLD.has(id) && his) sound.say({ hackathon: 'g_hack', food: 'g_food', band: 'g_band' }[id]!, { wait: 1.5 })
   }
   private grab() {
-    const r = this.r; r.state = 'caught'; r.vx = 0; this.caught++; this.hold = 2.5; r.a.mood('dizzy'); r.a.flat = 0.5; r.a.mode = 'sit'; sound.hush(); this.sfx('pile'); this.sfx('squawk'); this.shake(0.8); this.bark('aah'); fx.burst('feather', r.x, r.y + 1.4, 12, { vy: 4, spread: 4 }); fx.burst('dark', r.x, r.y + 1.4, 8, { vy: 4, spread: 4 }); fx.burst('card', r.x, r.y + 1.6, 14, { vy: 6, spread: 3 }); input.pressed.jump = -9
-    const id = pick(['c_ts', 'c_react', 'c_energy', 'c_family', 'c_eleven', 'c_node', 'c_card', 'c_snacks'].filter((x) => x !== this.lastC)); this.lastC = id; setTimeout(() => sound.say(id, { over: true }), 380); this.flock.gap = 0.25
+    const r = this.r; r.state = 'caught'; r.vx = 0; this.caught++; r.a.mood('dizzy'); r.a.flat = 0.5; r.a.mode = 'sit'; sound.hush(); this.sfx('pile'); this.sfx('squawk'); this.shake(0.8); this.bark('aah'); fx.burst('feather', r.x, r.y + 1.4, 12, { vy: 4, spread: 4 }); fx.burst('dark', r.x, r.y + 1.4, 8, { vy: 4, spread: 4 }); fx.burst('card', r.x, r.y + 1.6, 14, { vy: 6, spread: 3 }); input.pressed.jump = -9
+    const id = pick(['c_ts', 'c_react', 'c_energy', 'c_family', 'c_eleven', 'c_node', 'c_card', 'c_snacks'].filter((x) => x !== this.lastC)); this.lastC = id; this.hold = max(2.5, 0.5 + sound.length(id)); setTimeout(() => sound.say(id, { over: true }), 380); this.flock.gap = 0.25
   }
   private pile(dt: number) {
     const r = this.r, F = this.flock; this.hold -= dt; if (input.take('jump', 0.3)) this.hold -= 0.35; r.a.mode = 'sit'; r.a.x = r.x + 0.05 * Math.sin(this.t * 40); r.a.y = r.y

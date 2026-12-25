@@ -36,7 +36,7 @@ export class Chocolabs extends Level {
     this.page(68, 0.85, 'express'); const cr = this.put('crossing', 72, 0, -1.9), bar = cr.getObjectByName('arm'); let bell = false, down = 0; this.at(64, () => { bell = true; G.loop('crossing', 0.5) }); this.at(100, () => { bell = false; G.loop('crossing', 0) }); this.tick((dt) => { down = damp(down, bell ? 1 : 0, 3, dt); if (bar) bar.rotation.z = 1.35 * (1 - down) })
     this.fall('umbrella', 77.5, { lead: 8, h: 9, top: this.world.size('umbrella').top ?? 0.8, inset: 0, wall: false, sound: 'awning', dust: false, plat: { bounce: 15.6, on: () => { G.sfx('awning'); G.bark('whee') } } })
     const cars = [0, 1, 2].map((i) => this.put(i === 2 ? 'train_nose' : 'train', 0, 0, 0)), roof = this.world.size('train').top ?? 3.3, L = 14, train = { x: this.x0 + 20, v: 0, st: 0, off: 0 }; for (const c of cars) c.visible = false
-    this.at(74.5, () => { train.st = 1; train.x = R.x - 46; train.v = 26; G.sfx('horn'); G.loop('train', 0.8); for (const c of cars) c.visible = true })
+    this.at(74.5, () => { train.st = 1; train.x = R.x - 46; train.v = 26; G.sfx('horn'); G.loop('train', 0.5); for (const c of cars) c.visible = true })
     const deck = this.plat(0, 34, roof, 'metal', { live: false }); this.tick((dt) => {
       if (!train.st) return; if (train.st === 1) { train.v = damp(train.v, train.x > R.x - 30 ? 13 : 26, 3, dt); if (train.x + 33 > R.x + 7) train.v = min(train.v, 9) } else if (train.st === 2) train.v = damp(train.v, 13.5, 2, dt); else train.v = damp(train.v, 24, 1, dt)
       train.x += train.v * dt; cars.forEach((c, i) => { c.position.set(train.x + 7 + i * L - (i === 2 ? 4 : 0), 0.02 * abs(sin(this.t * 21 + i)), -1.6) }); deck.x0 = train.x; deck.x1 = train.x + 34; deck.vx = train.v; deck.live = train.st < 3

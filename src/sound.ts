@@ -17,7 +17,7 @@ const files = (n: string) => { const c = S[n]; return !c ? [] : c.n > 1 ? Array.
 class Sound {
   ctx: AudioContext | null = null; on = true; now = 0
   private out!: GainNode; private fx!: GainNode; private talk!: GainNode; private band!: GainNode; private dull!: BiquadFilterNode
-  private data = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private stuck = 0; private lastT = -1
+  private data = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private stuck = 0; private lastT = -1; private shout: GainNode | null = null
   private line: { l: Line; until: number; from: number; at?: number; src?: AudioBufferSourceNode; done?: () => void } | null = null
   private next: { l: Line; until: number; done?: () => void } | null = null
   private loops = new Map<string, Voice>(); music: { name: string; v: Voice; at: number } | null = null; private wanted = ''
@@ -66,7 +66,7 @@ class Sound {
     s.connect(g).connect(p).connect(this.fx); s.start(); s.onended = () => { s.disconnect(); g.disconnect(); p.disconnect() }
   }
   /** A little shout, over everything, without a caption. */
-  bark(name: string, v = 0.9, r = 1) { if (!this.heard || this.line?.l.who === 'david') return 0; const n = [1, 2, 3, 4, 5].filter((i) => V[name + i]); if (!n.length) return 0; const id = name + pick(n), b = this.bufs.get('v/' + id), t = this.now; if (t - (this.last.get('b/' + name) ?? -9) < 1.5) return 0; if (!b) { void this.buf('v/' + id).catch(() => {}); return 0 } const c = this.ctx!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r * rand(0.97, 1.04); this.last.set('b/' + name, t); g.gain.value = this.line ? v * 0.4 : v; s.connect(g).connect(this.talk); s.start(); return b.duration } // words first
+  bark(name: string, v = 0.9, r = 1) { if (!this.heard || this.line?.l.who === 'david') return 0; const n = [1, 2, 3, 4, 5].filter((i) => V[name + i]); if (!n.length) return 0; const id = name + pick(n), b = this.bufs.get('v/' + id), t = this.now; if (t - (this.last.get('b/' + name) ?? -9) < (name === 'ow' ? 3.2 : 1.5)) return 0; if (!b) { void this.buf('v/' + id).catch(() => {}); return 0 } const c = this.ctx!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r * rand(0.97, 1.04); this.last.set('b/' + name, t); g.gain.value = this.line ? v * 0.4 : v; s.connect(g).connect(this.talk); s.start(); this.shout = g; return b.duration } // words first
   async loop(name: string, v: number, r = 1) {
     if (!this.heard || !S[name]) return
     const l = this.loops.get(name), g = v * (S[name].gain ?? 1); if (l) { l.gain.gain.setTargetAtTime(g, this.ctx!.currentTime, 0.08); l.src.playbackRate.setTargetAtTime(r, this.ctx!.currentTime, 0.08); return }
@@ -103,7 +103,7 @@ class Sound {
     this.speak(l, o.done)
   }
   hush() { this.next = null; if (this.line) { const d = this.line; this.line = null; try { d.src?.stop() } catch { /* already over */ } this.onLine(null, []); this.duck(false) } }
-  private duck(on: boolean) { if (this.ctx) this.band.gain.setTargetAtTime(on ? 0.21 : 0.44, this.ctx.currentTime, on ? 0.08 : 0.35) }
+  private duck(on: boolean) { if (!this.ctx) return; const t = this.ctx.currentTime, k = on ? 0.08 : 0.35; this.band.gain.setTargetAtTime(on ? 0.21 : 0.44, t, k); this.fx.gain.setTargetAtTime(on ? 0.46 : 0.75, t, k); if (on) this.shout?.gain.setTargetAtTime(0, t, 0.05) }
   private speak(l: Line, done?: () => void) {
     const old = this.line; if (old) { if (old.src) old.src.onended = null; try { old.src?.stop() } catch { /* already over */ } }
     const v = V[l.id], len = v?.d ?? 0.6 + l.text.length * 0.06, n = l.text.split(' '), words = v?.w ?? n.map((_, i): [number, number] => [(i / n.length) * len, ((i + 1) / n.length) * len])
@@ -112,6 +112,7 @@ class Sound {
     const c = this.ctx!; this.onLine(null, []); me.until += 1.5      // the words wait for the voice
     void this.buf('v/' + l.id).then((b) => { if (this.line !== me || c !== this.ctx) return; const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(); me.src = s; me.at = c.currentTime + (c.outputLatency || 0); me.until = this.now + b.duration + 0.15; this.onLine(l, words); this.duck(true) }).catch(() => { if (this.line === me) { me.until = this.now + len; me.from = this.now; this.onLine(l, words) } })
   }
+  length(id: string) { return V[id]?.d ?? 2 }
   /** Seconds into the line that is being said. */
   clock() { const l = this.line; return !l ? 0 : l.at !== undefined && this.ctx ? this.ctx.currentTime - l.at : this.now - l.from }
   tick(dt: number) {

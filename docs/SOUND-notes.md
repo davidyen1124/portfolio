@@ -6,8 +6,16 @@ Every name has a digit, also single ones (`gong1`). `bell` is one name with n=3:
 Loops: belt, cartroll, chairroll, crossing, phones, rain, rumble, snowslide, stampede, train, waterfall (play `loop` seconds with `loopStart/loopEnd`).
 Levels are in the files (impacts loudest, small things about 6 dB under, beds about 10 under); `gain` is 1.
 
-## voices v1
-`public/audio/v/<id>.mp3` + `src/voices.json` (`{id:{d, w:[[start,end] per word of text]}}`; barks `hup1…`, `ow1…`, `whee1…`, `aah1…`, `yes1…` have `d` only). −16 LUFS, peaks ≤ −1.5 dB, mono 72 kbit/s. All lines and barks of `src/script.ts` exist. Not yet heard by the listener; second pass to come.
+**Listened (Astra), three rounds:** weak ones replaced; on the last re-listen all fine but `snowslide1` (slight). Nobody has heard them in the game.
+
+## voices v2 (second pass, listened)
+`public/audio/v/<id>.mp3` + `src/voices.json` (`{id:{d, w:[[start,end] per word of text]}}`; barks `hup1…`, `ow1…`, `whee1…`, `aah1…`, `yes1…` have `d` only). All 130 lines and barks of `src/script.ts`, 2.2 MB, mono 72 kbit/s, peaks ≤ −1.5 dB, median −16.4 LUFS. The whispers (`odd`, `f_pig`, `exam`) and the muffled `thex` are about 3.5 dB quieter on purpose.
+
+- **Made how:** Qwen3-TTS on this Mac (`Tools/audio/voices.py`); references in `art/voice`, chosen takes in `art/voice/picks.json`. The model cannot whisper or hold a scream, so whispers and long shouts are signal processing on its takes. Some ids changed since v1: the page only needs the new files and `voices.json`.
+- **What the listener said:** David is a consistent, convincing American kid of about nine, scrappy and funny; Janet and the other animals hold their voices; no accent switches. The five clips it marked "must redo" (`js`, `odd`, `exam`, `c_react`, `aah1`) were remade and passed, as did `aah2`, `email`, `after`, `f_rice`.
+- **Weak:** many of David's moods come out as the same excited announcement, and his quiet lines are the least good (`p_dcard`, `threehundred`, `ab`, `modal`). `f_pig` is still raspy, `f_momo` is not really a whisper. `installs`, `ninety`, `search` sound proud where they should panic. Janet's `fifteen` and `b_reply` don't project enough, `ohhh` is more squeal than "ohhh". `b_role`, `b_salary` sound recited. `paper` has no chewing; the frogs and owls sound more like people than animals.
+- **After the mix was heard:** `c_node` now says "Node dot JS! Oh, my heart!", `p_zoom` is a real "Shhh…" take without the whisper processing, `js` ends deadpan, `twosec` lost its shrill lift. While anybody speaks, music and effects step back and a running shout fades (`duck()` in `src/sound.ts`).
+- **Nobody has heard:** no person has listened to any of it (only Astra and whisper); nothing was tried on a phone speaker.
 
 ## music v1 (final levels, listened)
 All ten in `public/audio/m/<name>.mp3` + `src/music.json` (`{name:{bpm,start,end,beat0}}`, seconds in the file): title, zoom, typeface, houzz, yahoo, chocolabs, dcard, sparks, parade, edge. 8.4 MB.

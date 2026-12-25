@@ -10,7 +10,7 @@ export const LINES: Line[] = [
   L('fifteen', 'janet', "It's only fifteen minutes!", 'calling after someone who is running away'),
   // ── on the page, between the worlds
   L('back', 'david', "It goes backwards! That's how résumés work!", 'out of breath, explaining while running', "It goes backwards! That's how rezoomays work!"),
-  L('p_zoom', 'david', "Zoom! That's now. Don't ask what I do there!", 'proud, then secretive'),
+  L('p_zoom', 'david', "Zoom! That's now. Shhh... don't ask what I do there!", 'proud, then secretive'),
   L('p_typeface', 'david', 'Typeface! I made websites lose weight.', 'proud'),
   L('p_houzz', 'david', "Houzz! Whatever you do, don't look up.", 'worried', "House! Whatever you do, don't look up."),
   L('p_yahoo', 'david', 'Yahoo! Four and a half years of numbers.', 'shouting the first word like a cowboy'),
@@ -112,7 +112,7 @@ export const LINES: Line[] = [
   L('c_energy', 'crowd3', 'I love your energy!', 'gushing'),
   L('c_family', 'crowd4', "We're like a family here!", 'gushing, slightly scary'),
   L('c_eleven', 'crowd5', 'Eleven years! Eleven!', 'amazed, reading'),
-  L('c_node', 'crowd1', 'Node JS! Be still, my heart!', 'swooning', 'Node Jay Ess! Be still, my heart!'),
+  L('c_node', 'crowd1', 'Node.js! Oh, my heart!', 'swooning', 'Node dot Jay Ess! Oh, my heart!'),
   L('c_card', 'crowd3', 'Take my card! Take two!', 'pushy, happy'),
   L('c_snacks', 'crowd2', 'We have a ping-pong table!', 'as if that settles it'),
   // ── the chase
