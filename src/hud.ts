@@ -6,7 +6,8 @@ import { input } from './input'
 import { clamp, floor } from './util'
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!
-const cap = $('#cap'), fact = $('#fact'), wipeEl = $('#wipe')
+const cap = $('#cap'), fact = $('#fact'), wipeEl = $('#wipe'), addr = $('#address')
+let place = ''
 const TEAM: Record<string, string> = { david: 'd', janet: 'j' }
 let words: [number, number][] = [], spans: HTMLElement[] = [], groups: [number, number][] = [], shown = -1, cur = -1
 /** Groups of three to five words, never across the end of a sentence. */
@@ -45,6 +46,8 @@ export const hud = {
     h.dataset.at = v; h.classList.add('on')
   },
   state(s: string) { document.body.dataset.state = s },
+  /** Where the giant address can be tapped: left, top, right, bottom. */
+  address(r: number[] | null) { const k = r ? r.map((v) => Math.round(v / 4) * 4).join() : ''; if (k === place) return; place = k; addr.hidden = !r; if (r) Object.assign(addr.style, { left: r[0] + 'px', top: r[1] + 'px', width: r[2] - r[0] + 'px', height: r[3] - r[1] + 'px' }) },
   /** A sheet of paper flies across the screen; when it covers everything, mid() runs. */
   /** The sheet of paper stays over everything until it is told to go. */
   cover(on: boolean) { wipeEl.className = on ? 'in' : 'out' },

@@ -80,12 +80,14 @@ then all of them: rhythm trampolines. "V.S.": two frogs argue whether pineapple 
 **7 · Sparks Lab, Sep 2012 to Nov 2015: 150,000 Installs.** Snowy mountain. `apps` (four published Android apps), `installs` (150,000+): an avalanche of phones, he surfs it on a guzheng. A very calm tortoise on an office chair rolls beside
 him: "Where do you see yourself in five years?" Gold: Mobile Hero 2012 (Chinese Band), IDEAS Show 2013 (Friendly Restaurant Taipei).
 
-**8 · Before 2012.** The page is white. `school` (Tamkang University, B.S. Computer Science, 2015). The page ends. 3,214 ostriches. He turns round: "WHAT do you want?" Janet: "Your email?" They have been standing on it the whole time:
-davidyen1124@gmail.com, eight metres tall. One button: Email David. "You could have just ASKED!" "We did! For fifteen minutes!" and they all cheer. Six seconds later (or at a tap) he turns to the edge and jumps.
+**8 · Before 2012.** The page is white. `school` (Tamkang University, B.S. Computer Science, 2015). "The page just ends." He hangs on to the last inch of it, looks down, sees his own desk: "After work I make... this stuff." And jumps.
 
 **9 · After hours.** The page lay on his desk the whole time. He lands on it among giant pencils and keeps running, everybody behind him: ten toy wagons, one per side project, each with a real picture of it, its name, somebody acting it out, and a
 page to catch (the card has a link to the real thing). He says the name of each as he gets there. A wagon he lands on rolls. Between them: a pencil, erasers that bounce, string lights to swing from, a ramp, eggs, rice balls that run along, a limbo.
-Then he remembers his noodles. Back in the chair, they are cold. The door opens … Three buttons: Email David, Résumé, GitHub.
+
+**10 · Contact.** One more page: "The last page! Nobody ever reads this one." It ends, and this time there is nothing after it. 3,214 ostriches. He turns round: "WHAT do you want?" Janet: "Your email?" They have been standing on it the whole time:
+davidyen1124@gmail.com, eight metres tall. "You could have just ASKED!" "We did! For fifteen minutes!" and they all cheer. Three buttons: Email David, Résumé, GitHub; the big letters are a link too. "Oh! And you dropped these!": every page he missed comes flying back, so the counter ends full.
+Eleven seconds later (or at a jump) he remembers his noodles. Back in the chair, they are cold. The door opens … The same three buttons, and the address once more in plain letters.
 
 ## Sound
 One tune for the whole chase in ten arrangements (one per world) at one tempo, so they cross on the beat. Effects are CC0 recordings. Voices are made on this Mac.

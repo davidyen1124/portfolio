@@ -23,9 +23,15 @@ the place.
 | ![Sparks Lab](.github/sparks.jpg) | ![The end of the page](.github/edge.jpg) |
 | **Sparks Lab.** 150,000 installs, downhill. | **Before 2012.** The page just ends. |
 
-Then I jump off the page and onto my desk, past ten wagons with the things I make after work, and then the noodles are cold.
+Then I jump off the page and onto my desk, past ten wagons with the things I make after work.
 
 ![After hours](.github/after.jpg)
+
+And on the very last page, where nobody ever looks, they find what they came for.
+
+![My email address, eight metres wide, with ostriches standing on it](.github/email.jpg)
+
+The noodles are cold by then.
 
 | | Desk | Phone |
 |---|---|---|
@@ -53,7 +59,7 @@ npm install
 npm run dev        # http://localhost:5330
 npm run build      # type-check, then dist/
 npm run preview    # serve dist/ on http://localhost:5331
-npm run check      # four silent browsers run away for a minute
+npm run check      # silent browsers run away for a minute and a half
 ```
 
 Pushing to `main` deploys to GitHub Pages.

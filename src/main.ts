@@ -2,7 +2,7 @@ import './style.css'
 import { loadCrowd } from './crowd'
 import { fx } from './fx'
 import { frame, measure, render, renderer, scene, size, view } from './gfx'
-import { Game, TOTAL } from './game'
+import { Game } from './game'
 import { hud, wait } from './hud'
 import { input, letGo, wire } from './input'
 import { mood } from './paint'
@@ -29,7 +29,7 @@ function frameNow(dt: number) { t += dt; frame(dt, t) }
 async function boot() {
   let n = 0; const step = <T,>(p: Promise<T>) => p.then((v) => { bar.style.transform = `scaleX(${++n / 7})`; return v })
   await Promise.all([step(loadCast()), step(loadType()), step(loadCrowd()), step(document.fonts.load('700 20px "DynaPuff Variable"')), step(initPhysics())])
-  fx.init(); game = new Game(); game.onCard = () => hud.state('ask'); game.onHome = () => void home(); const office = (game.office = new Office(game.r, OFFICE)); await step(office.load()); view.x = office.frame(); view.zoom = office.zoom; mood(OFFICE, true); size(); frameNow(0)
+  fx.init(); game = new Game(); game.onHome = () => void home(); const office = (game.office = new Office(game.r, OFFICE)); await step(office.load()); view.x = office.frame(); view.zoom = office.zoom; mood(OFFICE, true); size(); frameNow(0)
   game.way.put(-400, STOPS[0].page!); game.update(0.016); last = performance.now(); requestAnimationFrame(loop); const w = warm(scene, true)
   void game.world(0).load(); await step(Promise.race([w, wait(9000)])); game.way.hide(); game.set('title'); go.classList.add('ready'); ready = true; wish?.()
 }
@@ -64,13 +64,12 @@ function read(on: boolean) { document.body.classList.toggle('reading', on); cv.i
 cv.inert = true; $('#b-cv').onclick = () => { sound.unlock(); read(!document.body.classList.contains('reading')) }; $('#cv .x').onclick = () => read(false)
 // the map
 const list = map.querySelector('ol')!
-STOPS.forEach((s, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${s.map[0]}</b><span>${s.map[1]}</span>`; b.onclick = () => { shut(); soon(() => { if (game.phase === 'title' || game.phase === 'intro') { first = true; game.office.done = null } void to(i) }) }; li.append(b); list.append(li) })
+STOPS.forEach((s, i) => { if (!s.map) return; const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${s.map[0]}</b><span>${s.map[1]}</span>`; b.onclick = () => { shut(); soon(() => { if (game.phase === 'title' || game.phase === 'intro') { first = true; game.office.done = null } void to(i) }) }; li.append(b); list.append(li) })
 function shut() { map.hidden = true; hold(); sound.muffle(false) }
 $('#b-map').onclick = () => { if (!map.hidden) return shut(); sound.unlock(); letGo(); map.hidden = false; hold(); sound.muffle(true) }
 map.onclick = (e) => { if (e.target === map) shut() }; $('#map .x').onclick = shut
 // ——— the end: the same chair, the same noodles
 async function home() {
-  if (first) return; first = true; const n = game.got.size; hud.noFact(); await hud.wipe(() => { sound.hush(); game.home() }); first = false
-  $('#end-h').textContent = 'And that was fifteen minutes.'; $('#end-p').textContent = n > 3 ? `${n} of ${TOTAL} pages. One email address.` : '3,214 recruiters. One email address.'
+  if (first) return; first = true; hud.noFact(); await hud.wipe(() => { sound.hush(); game.home() }); first = false
 }
 $('#end-cv').onclick = () => read(true)

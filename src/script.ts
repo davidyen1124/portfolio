@@ -86,12 +86,16 @@ export const LINES: Line[] = [
   // ── before 2012
   L('school', 'david', 'Computer science! Tamkang University!', 'out of breath'),
   L('edge', 'david', "And before that there's... nothing. The page just ends.", 'slowing down, uneasy'),
+  // ── the last page
+  L('p_last', 'david', 'The last page! Nobody ever reads this one.', 'out of breath, matter-of-fact'),
   L('what', 'david', 'WHAT do you WANT?', 'cornered, shouting'),
   L('email', 'janet', 'Your... email?', 'small, shy, sincere'),
   L('standing', 'david', "You're standing on it.", 'flat'),
   L('ohhh', 'janet', 'Ohhhhhh!', 'delighted, understanding slowly'),
   L('justask', 'david', 'You could have just ASKED!', 'exasperated'),
   L('wedid', 'janet', 'We did! For fifteen minutes!', 'cheerful'),
+  L('dropped', 'janet', 'Oh! And you dropped these!', 'helpful, as if it had been nothing'),
+  L('home', 'david', 'My noodles! I forgot my noodles!', 'suddenly remembering, running'),
   // ── after hours
   L('after', 'david', 'After work I make... this stuff.', 'a bit embarrassed, a bit proud'),
   L('f_mrt', 'david', 'Taipei Metro! No eating!', 'announcing'),
@@ -105,7 +109,6 @@ export const LINES: Line[] = [
   L('f_bar', 'david', "Minibar Panic! Don't touch anything!", 'alarmed, stern'),
   L('f_cake', 'david', 'Slice of Life Crisis! Happy birthday!', 'announcing, cheerful'),
   L('side', 'crowd2', 'Oh my gosh! He has SIDE projects!', 'fan scream, thrilled'),
-  L('home', 'david', 'My noodles! I forgot my noodles!', 'suddenly remembering, running'),
   L('noodles', 'david', "Finally. They're cold.", 'sad, looking into the cup'),
   L('hi2', 'janet', 'Hiii! One more tiny question!', 'sing-song, far too friendly, popping up'),
   // ── caught

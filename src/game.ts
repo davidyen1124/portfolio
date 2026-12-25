@@ -13,7 +13,8 @@ import { Office } from './office'
 import { mood, tickPaint } from './paint'
 import { PaperWay } from './paperway'
 import { After } from './levels/after'
-import { Edge } from './levels/edge'
+import { Brink, Edge } from './levels/edge'
+import { Email } from './levels/email'
 import { phys } from './phys'
 import { Runner, type Place } from './runner'
 import { sound } from './sound'
@@ -68,14 +69,14 @@ export class Game implements Place {
   private ensure(i: number, x: number): Leg {
     const s = STOPS[i], w = this.world(i), page = x, level = new s.Level(w), leg: Leg = { i, page, x0: x + (s.page ? PAGE : 0), level, world: w, ready: false }; level.x0 = leg.x0; this.legs.push(leg); sound.prepare(s.music)
     leg.level.x0 = leg.x0
-    void Promise.all([w.load(), level.load?.()]).then(async () => { /* every piece of this takes 10 to 25 ms: each gets a picture of its own */ const gone = async () => { await rest(); return !this.legs.includes(leg) }; if (await gone()) return; const b = level.build(leg.x0, this.go); if (await gone()) return; if (level instanceof Edge) { level.cam = (f) => { this.focus = f }; level.onCard = (gone) => (gone ? hud.state('edge') : this.onCard()); level.onSea = () => { this.count = 3214; this.flock.grow(3214, this.r.x, 0); hud.birds(3214) }; level.onStop = () => this.set('edge'); level.ready = () => !!this.next()?.ready; level.onLeap = () => this.leap(); level.root.visible = true; this.leg?.world.behind() } else if (level instanceof After) { level.onHome = () => this.onHome(); w.lay(leg.x0 - (this.legs[0] === leg ? 40 : 0), leg.x0 + level.len + 20) } else w.lay(leg.x0 - 7, leg.x0 + level.len + 7); if (await gone()) return; level.laid(); if (await gone()) return; if (s.page) { w.clear(leg.x0 - 8, leg.x0); if (await gone()) return } if (STOPS[i + 1]) w.clear(leg.x0 + level.len, leg.x0 + level.len + 48, STOPS[i + 1].page ? undefined : -40); if (await gone()) return; const a = warm(w.root); await a; await b; leg.ready = true })
+    void Promise.all([w.load(), level.load?.()]).then(async () => { /* every piece of this takes 10 to 25 ms: each gets a picture of its own */ const gone = async () => { await rest(); return !this.legs.includes(leg) }; if (await gone()) return; const b = level.build(leg.x0, this.go); if (await gone()) return; if (level instanceof Brink) { level.cam = (f) => { this.focus = f }; level.onStop = () => this.set('edge'); if (level instanceof Edge) { level.onStop = () => { this.set('edge'); hud.state('run') } /* he is off again in a moment: the buttons stay */; level.ready = () => !!this.next()?.ready; level.onLeap = () => this.leap() } else if (level instanceof Email) { level.onSea = () => { this.count = 3214; this.flock.grow(3214, this.r.x, 0); hud.birds(3214) }; level.onCard = () => hud.state('ask'); level.lost = () => Object.keys(FACTS).filter((id) => !this.got.has(id)); level.found = (ids) => this.found(ids); level.onHome = () => this.onHome() } level.root.visible = true; this.leg?.world.behind() } else if (level instanceof After) { w.lay(leg.x0 - (this.legs[0] === leg ? 40 : 0), leg.x0 + level.len + 20) } else w.lay(leg.x0 - 7, leg.x0 + level.len + 7); if (await gone()) return; level.laid(); if (await gone()) return; if (s.page) { w.clear(leg.x0 - 8, leg.x0); if (await gone()) return } if (STOPS[i + 1]) w.clear(leg.x0 + level.len, leg.x0 + level.len + 48, STOPS[i + 1].page ? undefined : -40); if (await gone()) return; const a = warm(w.root); await a; await b; leg.ready = true })
     return leg
   }
   private show(leg: Leg) {
-    if (this.leg === leg) return; const old = this.leg; if (old) { old.level.leave(); if (!(old.level instanceof Edge)) old.level.root.visible = false; if (old.world !== leg.world) old.world.show(false); let n = 0; const away = () => { if (old.level instanceof Edge && this.legs.includes(old) && n++ < 24 && view.x - view.w * 0.75 < old.level.x1) { setTimeout(away, 500); return } /* the corner of the page is still in the picture */ old.level.drop(); this.legs = this.legs.filter((l) => l !== old); if (![...this.legs].some((l) => l.world === old.world) && old.world.id !== 'desk') old.world.drop() }; setTimeout(away, 2500) }
-    this.leg = leg; leg.world.show(!(leg.level instanceof Edge)); if (leg.level instanceof Edge) this.white(); leg.level.root.visible = true; phys.floor(leg.level.ground !== null); leg.level.enter(); void sound.play(STOPS[leg.i].music)
+    if (this.leg === leg) return; const old = this.leg; if (old) { old.level.leave(); if (!(old.level instanceof Brink)) old.level.root.visible = false; if (old.world !== leg.world) old.world.show(false); let n = 0; const away = () => { if (old.level instanceof Brink && this.legs.includes(old) && n++ < 24 && view.x - view.w * 0.75 < old.level.x1) { setTimeout(away, 500); return } /* the corner of the page is still in the picture */ old.level.drop(); this.legs = this.legs.filter((l) => l !== old); if (![...this.legs].some((l) => l.world === old.world) && old.world.id !== 'desk') old.world.drop() }; setTimeout(away, 2500) }
+    this.leg = leg; leg.world.show(!(leg.level instanceof Brink)); if (leg.level instanceof Brink) this.white(); leg.level.root.visible = true; phys.floor(leg.level.ground !== null); leg.level.enter(); void sound.play(STOPS[leg.i].music)
   }
-  onCard: () => void = () => {}; onHome: () => void = () => {}
+  onHome: () => void = () => {}
   private next() { return this.legs.find((l) => l.level instanceof After) }
   /** Off the edge of the page, onto the desk it was lying on the whole time. Everybody comes along. */
   private leap() {
@@ -87,7 +88,7 @@ export class Game implements Place {
   reset() { this.way.hide(); document.body.classList.remove('caught'); for (const l of this.legs) { l.level.root.visible = false; l.level.drop(); l.world.drop() } this.worlds.clear(); this.legs = []; this.leg = null; this.extras = []; this.items.peels = []; this.focus = null; fx.clear(); phys.clear(); hud.hint(''); this.flock.mute = this.flock.frozen = 0; this.flock.stopAt = Infinity; this.flock.press = null; this.flock.shades = false; this.flock.behind = 3.4; view.roll = view.rise = 0; sound.muffle(false); sound.stop() }
   /** Drops him on the page before stop i. */
   async start(i: number) {
-    if (this.phase === 'end' || !this.got.size) { this.got.clear(); this.count = 0; this.told.clear() } if (this.count >= 3214) this.count = 0; this.reset(); this.office?.hide(); const leg = this.ensure(i, 0); this.lay(leg); const r = this.r; const x = STOPS[i].page ? 5 : 1
+    if (this.phase === 'end' || !this.got.size || this.got.size === TOTAL) { this.got.clear(); this.count = 0; this.told.clear() } if (this.count >= 3214) this.count = 0; this.reset(); this.office?.hide(); const leg = this.ensure(i, 0); this.lay(leg); const r = this.r; const x = STOPS[i].page ? 5 : 1
     r.put(x, 9); r.state = 'air'; r.a.hold = ''; r.a.bow = 0; r.a.pitch = 0; r.vx = 5; r.vy = -2; r.a.face('scream', 1.4); r.safe = 5; view.x = r.x + 2; this.camY = 0; this.lift = 0; this.count = max(this.count, BIRDS[min(this.got.size, BIRDS.length - 1)]); this.flock.gap = 7; this.flock.place(r.x - 4, 0, this.count); hud.birds(this.count); hud.pages(this.got.size, TOTAL); this.white(true); this.set('run'); this.t = 0; this.chat = 5; if (!STOPS[i].page) { while (!leg.ready) await new Promise((ok) => setTimeout(ok, 60)); this.show(leg) }
   }
   /** And back to the noodles. */
@@ -137,15 +138,17 @@ export class Game implements Place {
     const lead = F.lead(); if (this.phase === 'run' && r.state !== 'caught' && r.state !== 'fired' && r.state !== 'ride' && r.state !== 'off' && F.frozen <= 0 && r.safe <= 0 && F.gap < 0.7 && r.grounded && lead.state !== 'slip' && abs(lead.y - r.y) < 1.4) this.grab()
     if (r.state === 'caught') this.pile(dt)
     r.a.panic = damp(r.a.panic, F.gap < 2 ? 1 : 0, 6, dt); if (r.a.panic > 0.5 && r.state === 'run' && Math.random() < dt) r.a.face('scared', 0.8); else if (r.state === 'run') r.a.mood(F.gap < 2 ? 'scared' : 'o'); if (r.state === 'off') r.a.panic = 0
-    this.chat = sound.busy ? max(this.chat, 1.8) : this.chat - dt; if (this.chat < 0 && !sound.busy && r.state !== 'caught' && r.state !== 'off' && !(L instanceof Edge && L.step + (r.x > L.x0 + 26 ? 1 : 0)) && F.count > 0 && F.mute <= 0 && F.frozen <= 0) { this.chat = rand(6, 11); const id = CALLS.filter((x) => !this.told.has(x)).sort(() => Math.random() - 0.5)[0]; if (id) { this.once(id, { wait: 0.3 }); const b = F.birds[FROM_JANET.has(id) ? 0 : min(F.shown - 1, 1 + ((Math.random() * 3) | 0))]; b?.a.talk(1.5); b?.a.face('joy', 1.6) } }
+    this.chat = sound.busy ? max(this.chat, 1.8) : this.chat - dt; if (this.chat < 0 && !sound.busy && r.state !== 'caught' && r.state !== 'off' && !(L instanceof Brink && L.step + (r.x > L.x0 + 20 ? 1 : 0)) && F.count > 0 && F.mute <= 0 && F.frozen <= 0) { this.chat = rand(6, 11); const id = CALLS.filter((x) => !this.told.has(x)).sort(() => Math.random() - 0.5)[0]; if (id) { this.once(id, { wait: 0.3 }); const b = F.birds[FROM_JANET.has(id) ? 0 : min(F.shown - 1, 1 + ((Math.random() * 3) | 0))]; b?.a.talk(1.5); b?.a.face('joy', 1.6) } }
     const s = sound.speaking; if (s) { if (s.who === 'david') { if (sound.clock() > 0.02) r.a.talk(0.12) } else if (s.who === 'janet') lead.a.talk(0.12) }
-    if (!(L instanceof Edge)) sound.loop('stampede', p01(F.gap, 7, 1.2) * 0.55)
+    if (!(L instanceof Email)) sound.loop('stampede', p01(F.gap, 7, 1.2) * 0.55)
   }
   /** A page: he caught it, or a recruiter did. */
   private take(L: Level, id: string, his: boolean, g: { x: number; y: number; got: boolean; gold: boolean }) {
     const r = this.r; if (his) { g.got = true; this.got.add(id); this.sfx(g.gold ? 'pagegold' : 'page'); fx.burst(g.gold ? 'star' : 'sheet', g.x, g.y, g.gold ? 14 : 4, { vy: 4 }); r.a.face('joy', 0.9); if (g.gold) { fx.burst('confetti', g.x, g.y + 1, 50, { vy: 6, spread: 6 }); this.sfx('confetti') } hud.pages(this.got.size, TOTAL); const n = BIRDS[min(this.got.size, BIRDS.length - 1)]; if (n > this.count) { this.count = n; this.flock.grow(n, r.x, r.y); hud.birds(n) } } else { this.sfx('squawk', { x: g.x, v: 0.6 }); const b = this.flock.birds[1]; b.a.face('joy', 2) }
     hud.fact(id, his); L.fact(id, his); if (GOLD.has(id) && his) sound.say({ hackathon: 'g_hack', food: 'g_food', band: 'g_band' }[id]!, { wait: 1.5 })
   }
+  /** Pages that Janet picked up come back to him. */
+  private found(ids: string[]) { if (!ids.length) return; for (const id of ids) this.got.add(id); this.sfx('page'); this.r.a.face('joy', 0.9); hud.pages(this.got.size, TOTAL) }
   private grab() {
     const r = this.r; document.body.classList.add('caught'); r.state = 'caught'; r.vx = 0; this.caught++; r.a.mood('dizzy'); r.a.flat = 0.5; r.a.mode = 'sit'; sound.hush(); this.sfx('pile'); this.sfx('squawk'); this.shake(0.8); this.bark('aah'); fx.burst('feather', r.x, r.y + 1.4, 12, { z: 1.2, vy: 4, spread: 4 }); fx.burst('dark', r.x, r.y + 1.4, 8, { z: 1.2, vy: 4, spread: 4 }); fx.burst('card', r.x, r.y + 1.6, 14, { z: 1.2, vy: 6, spread: 3 }); input.pressed.jump = -9
     const left = PILE.filter((x) => !this.told.has(x)), id = left.length ? pick(left) : ''; this.hold = 2.2; if (id) { this.told.add(id); this.hold = max(2.5, 0.5 + sound.length(id)); setTimeout(() => sound.say(id, { over: true }), 380) } this.flock.gap = 0.25

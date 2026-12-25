@@ -11,9 +11,10 @@ import { Chocolabs } from './levels/chocolabs'
 import { Dcard } from './levels/dcard'
 import { Sparks } from './levels/sparks'
 import { Edge } from './levels/edge'
+import { Email } from './levels/email'
 import { After } from './levels/after'
 
-export interface Stop { id: WorldId; Level: new (w: World) => Level; line: string; music: string; mood: Mood; page?: PageText; map: [string, string] }
+export interface Stop { id: WorldId; Level: new (w: World) => Level; line: string; music: string; mood: Mood; page?: PageText; /** Its button on the map. */ map?: [string, string] }
 export const OFFICE: Mood = { key: [-0.5, 0.6, 0.6], lit: [1.06, 0.95, 0.8], dark: [0.44, 0.42, 0.66], rim: [0.3, 0.36, 0.66] }
 export const STOPS: Stop[] = [
   { id: 'zoom', Level: Zoom, line: 'p_zoom', music: 'zoom', map: ['Zoom', '2025 to now'], mood: { key: [-0.6, 0.75, 0.4], lit: [1, 0.96, 1.08], dark: [0.52, 0.46, 0.8], rim: [0.6, 0.25, 0.5] }, page: { name: 'Zoom', role: 'Engineer', when: '2025 to now', what: 'Where grown-ups wave at each other.', bars: true } },
@@ -25,4 +26,5 @@ export const STOPS: Stop[] = [
   { id: 'sparks', Level: Sparks, line: 'p_sparks', music: 'sparks', map: ['Sparks Lab', '2012 to 2015'], mood: { key: [0.5, 0.6, 0.6], lit: [1.08, 1.09, 1.12], dark: [0.68, 0.72, 0.96] }, page: { name: 'Sparks Lab', role: 'Indie Android Developer', when: 'Sep 2012 to Nov 2015', what: 'His own Android apps, made between lectures.' } },
   { id: 'desk', Level: Edge, line: '', music: 'edge', map: ['The very beginning', 'before 2012'], mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] } },
   { id: 'desk', Level: After, line: '', music: 'parade', map: ['After hours', 'ten side projects'], mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] } },
+  { id: 'desk', Level: Email, line: '', music: 'edge', mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] } },
 ]

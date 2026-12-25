@@ -34,11 +34,12 @@ if (what === 'photo') { // ——— the photo that loads faster at Houzz: a por
 }
 if (what === 'wide' || what === 'both' || what === 'worlds') { // ——— moments of the real game, played by the bot the checks use, without the buttons
   const { readFileSync } = await import('node:fs'), bot = readFileSync('Tools/bot.js', 'utf8')
-  /** Runs from stop i until he is at x with his feet off the ground (or on it), then stops the clock. */
+  /** Runs from stop i until he is at x with his feet off the ground (or on it), or until the level is at its step o.step for o.wait ms, then stops the clock. */
   async function moment(i, x, w, h, s, o = {}) {
     const p = await open('', w, h, s); await p.waitForFunction(() => document.body.dataset.state === 'title', null, { timeout: 60000 }); await p.evaluate(bot); await p.evaluate(() => window.bot())
-    await p.addStyleTag({ content: '#hud, #cap, #hint, #ask, #fact, #pads, #end { display: none !important }' + (o.css ?? '') })
-    await p.evaluate(({ i, birds }) => { window.botOn = true; document.querySelector('#b-map').click(); document.querySelectorAll('#map li button')[i].click(); if (birds) setTimeout(() => { G.count = birds; G.flock.grow(birds, G.r.x, 0) }, 1500) }, { i, birds: o.birds })
+    await p.addStyleTag({ content: '#hud, #cap, #hint, #address, #fact, #pads, #end { display: none !important }' + (o.css ?? '') })
+    await p.evaluate(({ i, birds }) => { window.botOn = true; document.querySelector('#title').style.display = 'none'; void G.start(i); if (birds) setTimeout(() => { G.count = birds; G.flock.grow(birds, G.r.x, 0) }, 1500) }, { i, birds: o.birds })
+    if (o.step) { await p.waitForFunction((n) => G.level()?.step === n, o.step, { timeout: 60000, polling: 'raf' }); await p.waitForTimeout(o.wait) }
     await p.waitForFunction(({ x, air }) => { const L = G.level(); if (!L || G.r.x - L.x0 < x || (air !== undefined && (G.r.state === 'air') !== air)) return false; G.time = 0; return true }, { x, air: o.air }, { timeout: 60000, polling: 'raf' }); if (o.after) await p.evaluate(o.after); await p.waitForTimeout(500); const b = await p.screenshot({ type: 'png' }); await p.context().close(); return b
   }
   if (what !== 'worlds') {
@@ -50,6 +51,6 @@ if (what === 'wide' || what === 'both' || what === 'worlds') { // ——— mome
     }
     const og = await moment(3, +(process.argv[3] ?? 118), 1200, 630, 2, { birds: 26, css, air: true, after }); await sharp(og).resize(1200, 630).jpeg({ quality: 88, mozjpeg: true }).toFile('public/og.jpg'); await sharp(og).resize(2400, 1200, { fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toFile('.github/cover.jpg')
   }
-  if (what === 'worlds') for (const [name, i, x, o] of [['zoom', 0, 31, { birds: 12 }], ['typeface', 1, 103, { birds: 15 }], ['houzz', 2, 52, { birds: 19 }], ['yahoo', 3, 80, { birds: 24 }], ['chocolabs', 4, 112, { birds: 15 }], ['dcard', 5, 38, { birds: 15 }], ['sparks', 6, 96, { birds: 19 }], ['edge', 7, 44, {}], ['after', 8, 84, { birds: 15 }]]) { if (process.argv[3] && process.argv[3] !== name) continue; await sharp(await moment(i, x, 1000, 600, 1.6, o)).resize(1200, 720).jpeg({ quality: 80, mozjpeg: true }).toFile(`.github/${name}.jpg`); console.log(name) }
+  if (what === 'worlds') for (const [name, i, x, o] of [['zoom', 0, 31, { birds: 12 }], ['typeface', 1, 103, { birds: 15 }], ['houzz', 2, 52, { birds: 19 }], ['yahoo', 3, 80, { birds: 24 }], ['chocolabs', 4, 112, { birds: 15 }], ['dcard', 5, 38, { birds: 15 }], ['sparks', 6, 96, { birds: 19 }], ['edge', 7, 38, { step: 1, wait: 700 }], ['after', 8, 84, { birds: 15 }], ['email', 9, 38, { step: 8, wait: 600 }]]) { if (process.argv[3] && process.argv[3] !== name) continue; await sharp(await moment(i, x, 1000, 600, 1.6, o)).resize(1200, 720).jpeg({ quality: 80, mozjpeg: true }).toFile(`.github/${name}.jpg`); console.log(name) }
 }
 await b.close()

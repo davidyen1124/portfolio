@@ -24,7 +24,7 @@ Local ACE-Step (`Tools/audio/music.py`, server: in the ACE-Step checkout, `uv ru
 | `chocolabs` | Taipei lane in the rain | Taiwanese night-market funk: suona, moon lute, slap bass, cowbell |
 | `dcard` | midnight forest | spooky klezmer-tango: clarinet, pizzicato, accordion, bongos |
 | `sparks` | avalanche | full-speed Balkan brass with guzheng runs and huge drums |
-| `edge` | the end of the page | almost nothing: a single toy piano with the tune, slow |
+| `edge` | the last page, with his address | almost nothing: a single toy piano with the tune, slow |
 | `parade` | after hours | triumphant marching band with confetti, the tune at its biggest |
 60–80 s each, looped without a click (`Tools/audio/loop.py`; loop points in `src/music.json` as `{name:{bpm,start,end,beat0}}` in seconds, `beat0` = time of the first downbeat, measured), −18 LUFS, MP3 ~112 kbit/s. Make 3–4 seeds each, measure tempo and tuning, let Astra pick (tuneful? funny? clean start? does it fit the world?). Never call something finished that is only drums.
 

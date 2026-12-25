@@ -21,9 +21,9 @@ const thing = (k: string, x: number, y: number, z: number, spin = 0, s = 1) => z
 const egg = (x: number, y: number, z: number, r: number, s = 1) => { const c = 0.16 * s; thing('egg', x + sin(r) * c, y + Math.hypot(0.115 * s * sin(r), c * Math.cos(r)) - Math.cos(r) * c, z, r, s) }
 interface Float { id: string; x: number; v: number; o: THREE.Group; wheels: THREE.Object3D[]; cast: Actor[]; pull: Actor[]; act: (t: number, dt: number, near: boolean) => void; hop: number; turn: number; page: Page }
 export class After extends Level {
-  len = LAST + 24; floor = 'wood' as const; speed = 5.3; calm = 1; private floats: Float[] = []; private pics: THREE.Texture[] = []; private top = 0.8
+  len = LAST + 18; floor = 'wood' as const; speed = 5.3; calm = 1; private floats: Float[] = []; private pics: THREE.Texture[] = []; private top = 0.8
   /** He came here over the edge of the page, and has said what this is. */
-  said = false; onHome: () => void = () => {}
+  said = false
   async load() { this.pics = await Promise.all(PROJECTS.map((p) => picture(`art/p/${p.id}.webp`, true, true))) }
   make() {
     const G = this.go, W = this.world, top = (this.top = W.size('wagon').top ?? 0.8); zoo.need('egg')
@@ -41,11 +41,10 @@ export class After extends Level {
       ACTS[p.id]?.(F, this, top)
     })
     // a tall phone sees the front of the desk
-    { const m = new THREE.Mesh(new THREE.BoxGeometry(this.len + 160, 4, 0.4), new THREE.MeshBasicMaterial({ color: '#2b1409' })); m.position.set(this.x0 + this.len / 2, -2.02, 7.1); this.root.add(m) }
+    { const m = new THREE.Mesh(new THREE.BoxGeometry(this.len + 80, 4, 0.4), new THREE.MeshBasicMaterial({ color: '#2b1409' })); m.position.set(this.x0 + this.len / 2 - 40, -2.02, 7.1); this.root.add(m) }
     // everybody they know came to look: a knot of them behind every wagon, and the desk between
     const crowd = new Crowd(N * 11, 'ostrich', (i) => { const k = (i / 11) | 0, j = i % 11; return [this.x0 + FIRST + k * GAP - 4.4 + j * 0.95 + rand(-0.2, 0.2), 0, -3.1 - (j % 2) * 0.5, rand(0.9, 1.05)] }); this.root.add(crowd.mesh)
     this.road(); this.tick((dt, t) => this.roll(dt, t))
-    this.at(LAST + 9.5, () => G.say('home', { over: true })); this.at(LAST + 17, () => { G.run.fire(this.x0 + LAST + 30, 5, 3.4, 1.7, { spin: true }); G.sfx('boing'); G.bark('whee'); this.after(0.5, () => this.onHome()) })
   }
   /** His laptop, once on every stretch of the desk. It gets later. */
   laid() {

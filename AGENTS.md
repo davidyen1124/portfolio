@@ -11,7 +11,8 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - American spelling, few words, no private names. Janet is an ostrich.
 - **English only, everywhere**: signs, shop names, the skyline, the pictures of the projects (their own screens are partly in Chinese: `Tools/frames.mjs` writes English over them).
 - Nothing gets old: what somebody calls out is said once in a round (`Game.once`). A new line needs a reason to be heard twice.
-- Few buttons. At the edge there is one (Email David), at the end three (Email David, Résumé, GitHub). After hours is a place he runs through, not a menu.
+- Few buttons: Email David, Résumé, GitHub, from the moment his address stands there until the end. After hours is a place he runs through, not a menu.
+- The email comes last, after the projects. The recruiters bring back every page he missed, so the counter always ends full: a "35 of 39" looks like something went wrong.
 - Everything that happens shows what the company does or what David did there. No unrelated gags. Nobody can lose, nothing is locked, nothing may cover him.
 - GitHub Pages is the only host. Look at a change in `npm run preview` before pushing it: a push is live a few minutes later.
 
@@ -19,7 +20,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - `src/cv.mjs`: the résumé, the ten side projects, the other repositories. `npm run page` writes it into `index.html`; edit cv.mjs or `Tools/page.mjs`, never index.html.
 - `src/facts.ts`: the words on the fact cards. `src/script.ts`: every spoken line and its caption.
 - `src/stops.ts`: the companies in order, their light, music and printed page. `src/levels/*.ts`: one class per company; x counts from the start of the level. `src/level.ts`: what a level is made of (`block`, `fall`, `plat`, `wall`, `hook`, `page`, `at`, `tick`, `over`, `actor`, `tumble`).
-- `src/game.ts`: phases, loading ahead, pages, being caught, the camera. `src/runner.ts`: him. `src/flock.ts`: them. `src/office.ts`: the first and the last picture. `src/levels/edge.ts`: the end of the page, and the jump off it. `src/levels/after.ts`: After hours, the ten wagons on the desk.
+- `src/game.ts`: phases, loading ahead, pages, being caught, the camera. `src/runner.ts`: him. `src/flock.ts`: them. `src/office.ts`: the first and the last picture. `src/levels/edge.ts`: the end of the page, and the jump off it (`Brink` is what its two pages share). `src/levels/after.ts`: After hours, the ten wagons on the desk. `src/levels/email.ts`: the last page, 3,214 ostriches and his address. It has no button on the map.
 - `src/actor.ts`, `src/species.ts`, `src/paint.ts`: how a drawn animal moves, how a herd of one species is drawn in two calls, how it is painted. `src/crowd.ts`: thousands of small pictures of them.
 - `src/world.ts`: the photographed places (colour × baked light, dimmed where an animal stands in the sun). `src/paperway.ts`: the printed page between two worlds.
 - `src/gfx.ts` (renderer, camera, the one quality setting), `src/warm.ts` (puts things on the graphics chip before anybody sees them), `src/phys.ts` (loose things), `src/hud.ts`, `src/sound.ts`, `src/main.ts`.
@@ -45,7 +46,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - A world loads while he runs through the one before it. If it isn't ready, he runs on the spot on the printed page; nothing stops.
 - Materials of a world are baked per piece: a kit piece's light doesn't change when it moves, only the animals' shadows do.
 - A phone that runs out of memory takes the graphics chip away (`webglcontextlost`). `src/main.ts` covers the picture with paper, `forget()` + `warm()` put everything back, and the game goes on where it was. Test it with `WEBGL_lose_context`.
-- He faces the camera at an angle while he runs. `Runner.put()` sets it; whatever turns him (the office, the edge) must not be the last to do so.
+- He faces the camera at an angle while he runs. `Runner.put()` sets it; whatever turns him (the office, the last page) must not be the last to do so.
 - His head never goes behind the fact card: `hud.lid()` tells the camera how low the card hangs.
 - `rapier3d` is loaded as a .wasm file by a small plugin in `vite.config.ts`. The `-compat` package puts 4 MB of base64 into the JavaScript.
 - iPhones allow sound only from a tap, so `sound.unlock()` is called from every button.
@@ -69,7 +70,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - A thing he hangs from is made with `hangs()`: it leans over, but the place his tail holds stays where the hook is.
 - A somersault is a whole number of turns, or he snaps upright when he lands. Arms and legs have a longest length (`src/actor.ts`).
 - Captions are always one line: the font shrinks instead.
-- Upright screens: the opening scene shows only as much as the room is high, and the address at the edge has three rows (`Edge.tall`). Look at both after touching the camera.
+- Upright screens: the opening scene shows only as much as the room is high, and the address on the last page has three rows (`Email.tall`). Look at both after touching the camera.
 - The light's direction is `aim` (`src/gfx.ts`): it turns there. Setting `key` by hand makes every shadow jump.
 - The iPhone simulator puts white paper into one big gray shadow (it can't compare depths). A real iPhone doesn't.
 - The takes of a line that were chosen by ear are in `art/voice/picks.json`, spelling included: after changing a line's text, pick again, or `make` speaks the old words.

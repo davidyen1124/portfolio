@@ -115,6 +115,10 @@
 "DOWN HILL!",
 3
 ],
+"dropped": [
+"Oh! And you dropped these!",
+4
+],
 "edge": [
 "And before that there's... nothing. The page just ends.",
 5
@@ -226,6 +230,10 @@
 "p_chocolabs": [
 "Choco labs! There's no chocolate. I checked.",
 4
+],
+"p_last": [
+"The last page! Nobody ever reads this one.",
+8
 ],
 "p_yahoo": [
 "YA-HOOOOOO! Four and a half years of numbers!",

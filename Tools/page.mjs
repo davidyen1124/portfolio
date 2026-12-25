@@ -78,11 +78,11 @@ const html = `<!doctype html>
       <button data-do="jump" type="button" tabindex="-1" aria-label="Jump">${I.jump}</button>
     </div>
 
-    <a id="ask" href="mailto:davidyen1124@gmail.com">Email David</a>
+    <a id="address" href="mailto:davidyen1124@gmail.com" aria-label="davidyen1124@gmail.com" tabindex="-1" hidden></a>
 
     <section id="end">
-      <h2 id="end-h"></h2>
-      <p id="end-p"></p>
+      <h2>And that was fifteen minutes.</h2>
+      <p>davidyen1124@gmail.com</p>
       <div><a class="big" href="mailto:davidyen1124@gmail.com">Email David</a><button id="end-cv" type="button">Résumé</button><a href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub</a></div>
     </section>
 
