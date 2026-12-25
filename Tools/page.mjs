@@ -107,7 +107,8 @@ const html = `<!doctype html>
         <ul>${AWARDS.map((d) => li(...d)).join('')}
         </ul>
         <h2>School</h2>
-        <ul>${li('school', '<b>B.S. in Computer Science,</b> Tamkang University, Taiwan, 2015.')}
+        <ul>
+          <li><b>B.S. in Computer Science,</b> Tamkang University, Taiwan, 2015.</li>
         </ul>
         <h2>Tools</h2>
         <ul><li>JavaScript, TypeScript, React 18, Next.js, Node.js, Python, AWS. One tail.</li></ul>

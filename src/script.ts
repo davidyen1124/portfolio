@@ -83,9 +83,6 @@ export const LINES: Line[] = [
   L('brakes', 'david', 'BRAKES!', 'yelling'),
   L('g_band', 'david', 'First place! Mobile Hero, twenty twelve!', 'triumphant'),
   L('g_food', 'david', 'First prize! And I was hungry!', 'triumphant'),
-  // ── before 2012
-  L('school', 'david', 'Computer science! Tamkang University!', 'out of breath'),
-  L('edge', 'david', "And before that there's... nothing. The page just ends.", 'slowing down, uneasy'),
   // ── the last page
   L('p_last', 'david', 'The last page! Nobody ever reads this one.', 'out of breath, matter-of-fact'),
   L('what', 'david', 'WHAT do you WANT?', 'cornered, shouting'),

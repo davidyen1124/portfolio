@@ -345,7 +345,7 @@ POST = {
 # ── lines ──
 MODE = {      # line or bark -> mood of its speaker's voice (else the first)
   **{i: 'shout' for i in ('what', 'justask', 'downhill', 'brakes', 'threethousand', 'installs', 'twosec', 'space', 'g_hack', 'g_band', 'g_food', 'p_yahoo', 'ninety', 'aah', 'whee', 'home')},
-  **{i: 'calm' for i in ('odd', 'hour', 'js', 'standing', 'noodles', 'threehundred', 'edge', 'after')},
+  **{i: 'calm' for i in ('odd', 'hour', 'js', 'standing', 'noodles', 'threehundred', 'after')},
   **{i: 'run' for i in ('b_minute', 'b_sync', 'b_fan', 'b_role', 'b_journey', 'b_salary', 'b_connect', 'b_ohno', 'b_starter', 'b_pace', 'b_hats', 'b_remote', 'b_unicorn', 'b_dog', 'b_fit', 'b_options', 'b_equity', 'b_invite')},
   'email': 'soft', 'c_react': 'run', 'side': 'run',
 }

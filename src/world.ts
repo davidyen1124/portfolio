@@ -119,10 +119,10 @@ export class World {
     mids.forEach((t, i) => { const m = I.mid[i]; if (!t) return; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; const n = 5, geo = new THREE.PlaneGeometry(m.w * n, m.h); const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * n); const q = new THREE.Mesh(geo, backMat(t, m.range, true)); q.position.set(0, m.y0 + m.h / 2, m.z); q.renderOrder = -9 + i; q.frustumCulled = false; this.root.add(q); this.mids.push({ m: q, z: m.z, w: m.w }) })
     this.ready = true; return this
   }
-  /** Lays the strips from x0 to x1. */
-  lay(x0: number, x1: number) {
+  /** Lays the strips from x0 to x1, beginning with number i. */
+  lay(x0: number, x1: number, i = 0) {
     if (!this.strips.length) return
-    const len = this.info.strip.len; let i = 0
+    const len = this.info.strip.len
     for (let x = x0; x < x1; x += len, i++) { const s = this.strips[i % this.strips.length], c = s.clone(); c.position.x = x; c.updateMatrix(); this.root.add(c); this.laid.push({ o: c, x, len }) }
   }
   /** Where the big page stands, nothing of the street may stand: it is cut off at the page's edges, and only what is behind it stays. */
@@ -160,8 +160,6 @@ export class World {
     for (const m of this.mids) m.m.position.x = x - mod(x, m.w)
     for (const s of this.laid) s.o.visible = s.x + s.len > x - half * 2.1 - 2 && s.x < x + half * 2.1 + 2
   }
-  /** Seen from another place, in that place's light. */
-  peek() { this.root.visible = true; if (!this.root.parent) scene.add(this.root) }
   show(on: boolean) { this.root.visible = on; if (on) { if (!this.root.parent) scene.add(this.root); this.setMood(); sun.intensity = 1 } }
   setMood() { mood(this.mood); aim.set(...(this.info.key.dir as [number, number, number])).normalize() }
   has(name: string) { return this.kit.has(name) }

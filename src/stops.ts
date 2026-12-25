@@ -10,7 +10,6 @@ import { Yahoo } from './levels/yahoo'
 import { Chocolabs } from './levels/chocolabs'
 import { Dcard } from './levels/dcard'
 import { Sparks } from './levels/sparks'
-import { Edge } from './levels/edge'
 import { Email } from './levels/email'
 import { After } from './levels/after'
 
@@ -24,7 +23,6 @@ export const STOPS: Stop[] = [
   { id: 'chocolabs', Level: Chocolabs, line: 'p_chocolabs', music: 'chocolabs', map: ['CHOCOLABS', '2014 to 2015'], mood: { key: [-0.3, 0.8, 0.5], lit: [1, 0.96, 1], dark: [0.58, 0.54, 0.78], rim: [0.5, 0.2, 0.42] }, page: { name: 'CHOCOLABS', role: 'R&D Intern', when: 'Jul 2014 to Apr 2015', what: 'Apps from Taipei. No chocolate.' } },
   { id: 'dcard', Level: Dcard, line: 'p_dcard', music: 'dcard', map: ['Dcard', '2013 to 2015'], mood: { key: [0.6, 0.7, 0.1], lit: [0.9, 0.98, 1.08], dark: [0.46, 0.5, 0.76], rim: [0.36, 0.5, 0.8] }, page: { name: 'Dcard', role: 'Founding Engineer', when: 'Dec 2013 to Nov 2015', what: 'Where Taiwan’s college students talk at midnight.' } },
   { id: 'sparks', Level: Sparks, line: 'p_sparks', music: 'sparks', map: ['Sparks Lab', '2012 to 2015'], mood: { key: [0.5, 0.6, 0.6], lit: [1.08, 1.09, 1.12], dark: [0.68, 0.72, 0.96] }, page: { name: 'Sparks Lab', role: 'Indie Android Developer', when: 'Sep 2012 to Nov 2015', what: 'His own Android apps, made between lectures.' } },
-  { id: 'desk', Level: Edge, line: '', music: 'edge', map: ['The very beginning', 'before 2012'], mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] } },
-  { id: 'desk', Level: After, line: '', music: 'parade', map: ['After hours', 'ten side projects'], mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] } },
+  { id: 'desk', Level: After, line: 'after', music: 'parade', map: ['After hours', 'ten projects'], mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] }, page: { name: 'After hours', role: 'Side projects', when: 'Evenings and weekends', what: 'Ten things nobody asked him to make.' } },
   { id: 'desk', Level: Email, line: '', music: 'edge', mood: { key: [-0.4, 0.8, 0.45], lit: [1.08, 1.06, 1.02], dark: [0.68, 0.6, 0.8] } },
 ]

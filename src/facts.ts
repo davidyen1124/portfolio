@@ -7,7 +7,7 @@ export const FACTS: Record<string, [string, string]> = {
   async: ['Reports in half the time', 'A batch pipeline became async Java services.'], cohort: ['Self-serve cohort reports', 'Put people in groups yourself. No ticket needed.'], anomaly: ['Odd numbers, found in minutes', 'A data-quality dashboard, built in React.'],
   coverage: ['90% test coverage', 'The Node.js back end of the “V.S.” forum.'], express: ['Moved to Express', 'Express and MongoDB, for a music app called iMusee.'], imusee: ['1,000 → 10,000 users', 'iMusee grew ten times.'],
   growth: ['300 → 3,000 users', 'Ten times the students, after a new MongoDB forum.'], modal: ['Page views, doubled', 'With one small window: the modal viewer.'], second: ['A full second faster', 'Off every single render.'], push: ['Push, in three zones', 'Notifications on Node.js and Redis, across three AWS zones.'],
-  apps: ['Four Android apps', 'Designed, built and published by one student.'], installs: ['150,000+ installs', 'All four apps together.'], school: ['Computer science, 2015', 'Tamkang University, Taiwan.'],
+  apps: ['Four Android apps', 'Designed, built and published by one student.'], installs: ['150,000+ installs', 'All four apps together.'],
   hackathon: ['Hackathon winner, 2024', 'Typeface: “Blend with Multi-channel Feeds”.'], food: ['First prize, 2013', 'IDEAS Show: Friendly Restaurant Taipei.'], band: ['First place, 2012', 'Mobile Hero: Chinese Band.'],
   ...Object.fromEntries(PROJECTS.map((p): [string, [string, string]] => [p.id, [p.name, p.text]])),
 }

@@ -12,7 +12,8 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - **English only, everywhere**: signs, shop names, the skyline, the pictures of the projects (their own screens are partly in Chinese: `Tools/frames.mjs` writes English over them).
 - Nothing gets old: what somebody calls out is said once in a round (`Game.once`). A new line needs a reason to be heard twice.
 - Few buttons: Email David, Résumé, GitHub, from the moment his address stands there until the end. After hours is a place he runs through, not a menu.
-- The email comes last, after the projects. The recruiters bring back every page he missed, so the counter always ends full: a "35 of 39" looks like something went wrong.
+- School is only in the written résumé. The run goes from the first job straight to the side projects; every stop begins with the same kind of printed page, and only the last one ends.
+- The email comes last, after the projects. The recruiters bring back every page he missed, so the counter always ends full: a "35 of 38" looks like something went wrong.
 - Everything that happens shows what the company does or what David did there. No unrelated gags. Nobody can lose, nothing is locked, nothing may cover him.
 - GitHub Pages is the only host. Look at a change in `npm run preview` before pushing it: a push is live a few minutes later.
 
@@ -20,7 +21,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - `src/cv.mjs`: the résumé, the ten side projects, the other repositories. `npm run page` writes it into `index.html`; edit cv.mjs or `Tools/page.mjs`, never index.html.
 - `src/facts.ts`: the words on the fact cards. `src/script.ts`: every spoken line and its caption.
 - `src/stops.ts`: the companies in order, their light, music and printed page. `src/levels/*.ts`: one class per company; x counts from the start of the level. `src/level.ts`: what a level is made of (`block`, `fall`, `plat`, `wall`, `hook`, `page`, `at`, `tick`, `over`, `actor`, `tumble`).
-- `src/game.ts`: phases, loading ahead, pages, being caught, the camera. `src/runner.ts`: him. `src/flock.ts`: them. `src/office.ts`: the first and the last picture. `src/ramen.ts`: his bowl, how he eats from it, how it flies. `src/levels/edge.ts`: the end of the page, and the jump off it (`Brink` is what its two pages share). `src/levels/after.ts`: After hours, the ten wagons on the desk. `src/levels/email.ts`: the last page, 3,214 ostriches and his address. It has no button on the map.
+- `src/game.ts`: phases, loading ahead, pages, being caught, the camera. `src/runner.ts`: him. `src/flock.ts`: them. `src/office.ts`: the first and the last picture. `src/ramen.ts`: his bowl, how he eats from it, how it flies. `src/levels/after.ts`: After hours, the ten wagons on the desk. `src/levels/email.ts`: the last page, 3,214 ostriches and his address. It has no button on the map.
 - `src/actor.ts`, `src/species.ts`, `src/paint.ts`: how a drawn animal moves, how a herd of one species is drawn in two calls, how it is painted. `src/crowd.ts`: thousands of small pictures of them.
 - `src/world.ts`: the photographed places (colour × baked light, dimmed where an animal stands in the sun). `src/paperway.ts`: the printed page between two worlds.
 - `src/gfx.ts` (renderer, camera, the one quality setting), `src/warm.ts` (puts things on the graphics chip before anybody sees them), `src/phys.ts` (loose things), `src/hud.ts`, `src/sound.ts`, `src/main.ts`.

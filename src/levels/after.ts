@@ -1,4 +1,4 @@
-// After hours: the page was lying on his desk the whole time. He jumps off it and runs on, over ten wagons, one for everything he made lately.
+// After hours: his own desk, as big as a street. Ten wagons, one for everything he made lately.
 import * as THREE from 'three'
 import { Actor } from '../actor'
 import { Crowd } from '../crowd'
@@ -23,14 +23,12 @@ const egg = (x: number, y: number, z: number, r: number, s = 1) => { const c = 0
 interface Float { id: string; x: number; v: number; o: THREE.Group; wheels: THREE.Object3D[]; cast: Actor[]; pull: Actor[]; act: (t: number, dt: number, near: boolean) => void; hop: number; turn: number; page: Page }
 export class After extends Level {
   len = LAST + 15.7 /* between the pencils and the headphones: nothing is cut in half there */; floor = 'wood' as const; speed = 5.3; calm = 1; private floats: Float[] = []; private pics: THREE.Texture[] = []; private top = 0.8
-  /** He came here over the edge of the page, and has said what this is. */
-  said = false
   /** A phone held sideways, and a small one: the name on the wagon stays above the words. */
   get lifted() { return innerHeight < 421 ? 0.05 : innerWidth < 701 && innerHeight < 641 ? 0.035 : 0 }
   async load() { this.pics = await Promise.all(PROJECTS.map((p) => picture(`art/p/${p.id}.webp`, true, true))) }
   make() {
     const G = this.go, W = this.world, top = (this.top = W.size('wagon').top ?? 0.8); zoo.need('egg')
-    this.at(3, () => { if (!this.said) G.say('after', { over: true }) }); this.at(7, () => { if (this.said) G.say('side', { wait: 1 }) }); this.at(12, () => { for (const b of G.flock.birds.slice(0, G.flock.shown)) b.a.face('joy', 2) })
+    this.at(4, () => G.say('side', { wait: 1 })); this.at(12, () => { for (const b of G.flock.birds.slice(0, G.flock.shown)) b.a.face('joy', 2) })
     const names = drawn('floats', 1024, 1280, (c, w) => PROJECTS.forEach((p, i) => { const [bg, ink] = [['#e8453c', '#fff6dc'], ['#ffd23d', '#2b1d17'], ['#2f6fdb', '#ffffff'], ['#ff9fb0', '#2b1d17'], ['#2fa36b', '#ffffff']][i % 5]; c.fillStyle = bg; c.fillRect(0, i * 128, w, 128); c.fillStyle = ink; fit(c, p.name, w / 2, i * 128 + 67, w * 0.88, 104, HAND) }))
     const skirt = printed(names, 1), wood = this.pics
     PROJECTS.forEach((p, i) => {
@@ -52,7 +50,7 @@ export class After extends Level {
   /** His laptop, once on every stretch of the desk. It gets later. */
   laid() {
     const INK = ['#7cc4ff', '#ffd23d', '#ff9fb0', '#8fe37a', '#c9b3ff'], AT = ['11:58 PM', '1:12 AM', '2:47 AM', '3:33 AM', '4:59 AM', '6:01 AM']
-    this.world.laid.forEach((l, i) => { const t = drawn('night' + i, 768, 456, (c, w, h) => { c.fillStyle = '#17203a'; c.fillRect(0, 0, w, h); for (let k = 0; k < 11; k++) { let x = 44 + [0, 1, 2, 2, 1, 2, 3, 2, 1, 0, 1][(k + i * 3) % 11] * 34; for (let j = 0; j < 2 + ((k * 5 + i) % 3); j++) { const u = 34 + ((k * 47 + j * 83 + i * 31) % 90); c.fillStyle = INK[(k + j * 2 + i) % 5]; c.globalAlpha = 0.62; c.beginPath(); c.roundRect(x, 34 + k * 36, u, 13, 6); c.fill(); x += u + 14 } } c.globalAlpha = 1; c.fillStyle = '#17203a'; c.beginPath(); c.roundRect(w * 0.45, h * 0.37, w * 0.5, h * 0.46, 26); c.fill(); c.fillStyle = i ? '#fffaf0' : '#ffd23d'; fit(c, i ? AT[i % 6] : 'After hours', w * 0.7, h * 0.61, w * 0.45, i ? 96 : 104, HAND) }); for (const f of faces(l.o, 'screen')) f.material = printed(t, 0.95) })
+    this.world.laid.forEach((l, i) => { const t = drawn('night' + i, 768, 456, (c, w, h) => { c.fillStyle = '#17203a'; c.fillRect(0, 0, w, h); for (let k = 0; k < 11; k++) { let x = 44 + [0, 1, 2, 2, 1, 2, 3, 2, 1, 0, 1][(k + i * 3) % 11] * 34; for (let j = 0; j < 2 + ((k * 5 + i) % 3); j++) { const u = 34 + ((k * 47 + j * 83 + i * 31) % 90); c.fillStyle = INK[(k + j * 2 + i) % 5]; c.globalAlpha = 0.62; c.beginPath(); c.roundRect(x, 34 + k * 36, u, 13, 6); c.fill(); x += u + 14 } } c.globalAlpha = 1; c.fillStyle = '#17203a'; c.beginPath(); c.roundRect(w * 0.45, h * 0.37, w * 0.5, h * 0.46, 26); c.fill(); c.fillStyle = '#ffd23d'; fit(c, AT[i % 6], w * 0.7, h * 0.61, w * 0.45, 100, HAND) }); for (const f of faces(l.o, 'screen')) f.material = printed(t, 0.95) })
   }
   /** Somebody on a wagon: dx, dz from its middle. */
   rider(f: Float, kind: string, dx: number, y: number, dz: number, o: Partial<Actor> = {}) { zoo.need(kind); const a = new Actor(kind); a.mode = 'stand'; a.speed = 0; a.yaw = -0.1; Object.assign(a, { x: f.x + dx, y, z: dz + CAST }, o); f.cast.push(a); return a }

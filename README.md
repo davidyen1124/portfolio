@@ -20,14 +20,10 @@ the place.
 | **Houzz.** Whatever you do, don't look up. | **Yahoo.** Four and a half years of numbers, in mine carts. |
 | ![CHOCOLABS](.github/chocolabs.jpg) | ![Dcard](.github/dcard.jpg) |
 | **CHOCOLABS.** There's no chocolate. I checked. | **Dcard.** 300 users, then 3,000. All of them are owls. |
-| ![Sparks Lab](.github/sparks.jpg) | ![The end of the page](.github/edge.jpg) |
-| **Sparks Lab.** 150,000 installs, downhill. | **Before 2012.** The page just ends. |
+| ![Sparks Lab](.github/sparks.jpg) | ![After hours](.github/after.jpg) |
+| **Sparks Lab.** 150,000 installs, downhill. | **After hours.** Ten things nobody asked me to make. |
 
-Then I jump off the page and onto my desk, past ten wagons with the things I make after work.
-
-![After hours](.github/after.jpg)
-
-And on the very last page, where nobody ever looks, they find what they came for.
+On the very last page, where nobody ever looks, they find what they came for.
 
 ![My email address, eight metres wide, with ostriches standing on it](.github/email.jpg)
 

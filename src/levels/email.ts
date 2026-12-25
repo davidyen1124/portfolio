@@ -5,19 +5,38 @@ import { fx } from '../fx'
 import { Q, base, camera, renderer, view } from '../gfx'
 import { hud } from '../hud'
 import { input } from '../input'
-import { Brink } from './edge'
-import { ahead, letter, measure } from '../paperway'
+import { Level } from '../level'
+import { PaperWay, ahead, letter, measure, print } from '../paperway'
 import { drawn } from '../print'
 import { sound } from '../sound'
-import { Spring, clamp, damp, max, min, rand, ss } from '../util'
+import { Spring, clamp, cos, damp, max, min, rand, ss } from '../util'
 
 const STOP = 52.3
-export class Email extends Brink {
-  len = 54; protected stop = STOP; private letters: { o: THREE.Object3D; x: number; y: number; w: number; s: Spring; up: boolean }[] = []; private rise = 0; private crowd!: Crowd; private sea = -1; private said = false; private back = false
+/** A white page that ends: he runs up to its edge and hangs on. */
+export class Email extends Level {
+  floor = 'paper' as const; bare = true; step = 0; private s = 0; private way!: PaperWay; private drop0 = 0
+  cam: (f: { x: number; y: number; zoom: number; k: number; rise: number }) => void = () => {}; onStop: () => void = () => {}
+  /** The sheet, and what is printed at its start. */
+  private paper() {
+    this.way = new PaperWay(this.len, -27, 40, 20); this.way.put(this.x0, { name: '', role: '', when: '', what: '' }, true /* none of that is shown here */); this.way.root.children.forEach((c) => { if ((c as THREE.Group).isGroup) c.visible = false })
+    this.lines.forEach(([t, s], i) => { const m = print(t, 'serif', s); m.position.set(this.x0 + 9.5, [3.7, 2.35, 1.45][i], -5.4); this.root.add(m) })
+  }
+  private next() { this.step++; this.s = 0 }
+  private arrive() {
+    const G = this.go, R = G.run, a = R.a; this.next(); this.onStop(); R.state = 'off'; R.x = this.x0 + this.stop; R.vx = R.vy = 0; Object.assign(a, { x: R.x, mode: 'stand', speed: 0, vy: 0, bow: 0.5, panic: 1, spin: 0, pitch: 0 })
+    a.face('shock', 1.2); a.thump(3); G.sfx('slide'); fx.burst('sheet', R.x + 0.8, 0.1, 5, { vx: 3, vy: 2 }); sound.hush(); void sound.play('')
+  }
+  /** Whoever arrives in the air comes down first. */
+  private down(dt: number) { const R = this.go.run, a = R.a; if (R.y <= 0) return; this.drop0 += 36 * dt; R.y = max(0, R.y - this.drop0 * dt); a.y = R.y; a.mode = R.y > 0 ? 'air' : 'stand'; if (R.y === 0) { a.thump(3); this.go.sfx('landpaper') } }
+  /** Arms going round, looking down. True when he has his balance back. */
+  private teeter() { const a = this.go.run.a, s = this.s; a.bow = 0.5 * cos(s * 7) * (1 - ss(0.5, 1.1, s)); a.look = new THREE.Vector3(a.x + 3, -2, 1); if (s < 1.35) return false; a.panic = 0; a.bow = 0; return true }
+  private close(dx: number, k: number, rise = 0) { this.cam({ x: this.x0 + this.stop + dx, y: 0, zoom: view.tall ? 0.9 : 0.82, k, rise }) }
+  private lips() { const who = sound.speaking?.who; if (who === 'david') this.go.run.a.talk(0.12); else if (who === 'janet') this.go.flock.lead().a.talk(0.12) }
+  len = 54; private stop = STOP; private letters: { o: THREE.Object3D; x: number; y: number; w: number; s: Spring; up: boolean }[] = []; private rise = 0; private crowd!: Crowd; private sea = -1; private said = false; private back = false
   onSea: () => void = () => {}; /** Everything has been said: his address, and three buttons. */ onCard: () => void = () => {}; onHome: () => void = () => {}
   /** The pages Janet has, and him getting them. */
   lost: () => string[] = () => []; found: (ids: string[]) => void = () => {}
-  protected lines: [string, number][] = [['Contact', 1.5], ['David Yen', 1], ['Full-stack engineer, 11+ years', 0.62]]
+  private lines: [string, number][] = [['Contact', 1.5], ['David Yen', 1], ['Full-stack engineer, 11+ years', 0.62]]
   /** The rows of the address: three on an upright screen, or he and they would be tiny. */
   private plan() { const T = view.tall, rows = T ? ['davidyen', '1124', '@gmail.com'] : ['davidyen1124', '@gmail.com'], wide = T ? 6.8 : 16.5; return { T, rows, wide, size: wide / measure(rows[T ? 2 : 0], 'puff', 1), deep: T ? 0.32 : 0.5 } }
   load() { const { rows, size, deep } = this.plan(); return ahead([...this.lines.map(([t, s]) => [t, 'serif', s] as [string, 'serif', number]), ...[...rows.join('')].map((c) => [c, 'puff', size, deep] as [string, 'puff', number, number])]) }
@@ -40,7 +59,7 @@ export class Email extends Brink {
   /** On which letter of the first row number i stands. */
   private spot(i: number) { return this.tall ? (i * 2) % this.row.length : (i * 5 + 2) % 12 }
   private get up() { return min(this.go.flock.shown, this.tall ? 4 : 12 /* one on each letter */) }
-  private play(dt: number, R: Brink['go']['run']) {
+  private play(dt: number, R: Level['go']['run']) {
     const G = this.go, F = G.flock, a = R.a, J = F.lead(), x = R.x - this.x0; this.s += dt; const s = this.s
     this.speed = x > 27 ? 4.3 : 6.4; if (this.step < 9 && view.tall !== this.tall) { this.address(); if (this.step >= 5) { this.t2 = 0; F.birds.forEach((b, i) => { if (i < this.up) { b.state = 'free'; b.t = b.x } else { b.state = 'run'; b.x = this.x0 + 30 - i * 0.3; /* not in front of the letters */ b.y = b.vx = b.vy = 0; b.a.settle() } }) } } if (this.st && view.aspect !== this.asp) this.stage(this.st, 9)
     if (x > 18 && this.sea < 0) { this.sea = 0; this.onSea(); this.crowd.mesh.visible = true; F.stopAt = this.x0 + STOP - 3.4; G.loop('stampede', 0.6) }
@@ -79,6 +98,6 @@ export class Email extends Brink {
   private t2 = 0
   /** 1: he and Janet. 2: the whole address. 3: he, on his way. */
   private stage(n: 1 | 2 | 3, k: number) { this.st = n; this.asp = view.aspect; const b = base(), w = b * view.aspect; if (n !== 2) this.close(n === 1 ? -1.2 : 0.6, k, n === 1 ? 0 : innerHeight < 421 ? 0.08 : 0.03 /* his feet stay above the buttons */); else if (this.tall) this.cam({ x: this.x0 + STOP - 3.6, y: 0, zoom: max(9.9 / w, 13 / b), k, rise: innerHeight < 640 ? 0.02 : -0.03 }); else { const z = max(20.5 / w, (innerHeight < 421 ? 11.9 : 11) / b); /* low screens: the recruiters on the letters keep their heads */ this.cam({ x: this.x0 + (view.tall ? 43.2 : 43.6), y: 0, zoom: z, k, rise: view.tall ? 0.2 : innerHeight < 421 ? 0.01 : 0.1 /* on a low screen the birds stand under the counters */ }) } }
-  leave() { super.leave(); this.go.loop('stampede', 0) }
-  drop() { super.drop(); hud.address(null) }
+  leave() { this.go.flock.stopAt = Infinity; this.go.loop('stampede', 0) }
+  drop() { super.drop(); this.way?.drop(); hud.address(null) }
 }

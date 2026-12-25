@@ -54,4 +54,4 @@ export const AWARDS = [
   ['band', '<b>First place, Mobile Hero 2012,</b> for Chinese Band.'],
 ]
 /** The pages one can catch. */
-export const PAGES = [...JOBS.flatMap((j) => j.did.map((d) => d[0])), ...AWARDS.map((a) => a[0]), 'school']
+export const PAGES = [...JOBS.flatMap((j) => j.did.map((d) => d[0])), ...AWARDS.map((a) => a[0])]
