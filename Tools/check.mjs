@@ -20,10 +20,13 @@ await Promise.all([
     await wait(500); await shot('title'); await js(() => document.querySelector('#go').click()); await state('intro'); await state('run', 12000); await wait(5000); await shot('page'); ok(/\d/.test(await text(js, '#n-birds')), 'no counter')
     await js(() => document.querySelector('#b-cv').click()); await wait(400); ok(await js(() => getComputedStyle(document.querySelector('#cv')).visibility === 'visible' && document.querySelectorAll('#cv .projects li').length === 10), 'the résumé does not open'); await shot('cv'); await js(() => document.querySelector('#cv .x').click())
   }),
-  visit('end', 1440, 700, false, async ({ p, js, state, wait, ok, shot, stop }) => { // the last company, the end of the page, the parade, the noodles
-    await stop(7); await state('run'); for (let i = 0; i < 60 && (await js(() => document.body.dataset.state)) === 'run'; i++) { await p.keyboard.press('Space'); await wait(500) }
-    await state('end', 25000); await wait(700); await shot('end'); await js(() => document.querySelector('#after').click()); await state('parade'); await wait(1500)
-    for (let i = 0; i < 10; i++) { ok((await text(js, '#float h2')).length > 3, 'an empty card'); if (i % 4 === 1) await shot('float' + i); await js(() => document.querySelector('#next').click()); await wait(900) } await state('end'); await wait(1500); await shot('home')
+  visit('edge', 1440, 700, false, async ({ p, js, state, wait, ok, shot, stop }) => { // the last company, the end of the page, and off it
+    const jump = async (until, n) => { for (let i = 0; i < n && !until(await js(() => document.body.dataset.state)); i++) { await p.keyboard.press('Space'); await wait(500) } }
+    await stop(7); await state('run'); await jump((s) => s !== 'run', 60); await state('ask', 25000); await wait(500); await shot('ask'); ok(await js(() => document.querySelector('#ask').href.startsWith('mailto:')), 'no address at the edge'); await state('run', 25000); await wait(4000); await shot('desk')
+  }),
+  visit('after', 402, 712, true, async ({ p, js, state, wait, ok, shot, stop }) => { // the ten projects on the desk, and the noodles
+    await stop(8); await state('run', 15000); let cards = 0; const end = Date.now() + 65000; while (Date.now() < end && (await js(() => document.body.dataset.state)) === 'run') { cards = Math.max(cards, await js(() => (document.querySelector('#fact.link a')?.href.startsWith('http') ? 1 : 0))); await p.keyboard.press('Space'); await wait(600) }
+    ok(cards, 'no card with a link'); await state('end', 9000); await wait(1500); await shot('home'); ok(await js(() => [...document.querySelectorAll('#end a, #end button')].filter((e) => e.offsetParent).length === 3), 'not three buttons at the end')
   }),
   ...[[1, 402, 712], [4, 874, 340]].map(([from, w, h]) => visit('stops' + from, w, h, true, async ({ js, state, wait, ok, shot, stop }) => { // three companies each
     for (let i = from; i < from + 3; i++) { await stop(i - 1); await wait(600); await state('run'); for (let k = 0; k < 9; k++) { await js(() => { const b = document.querySelector('[data-do=jump]'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })); setTimeout(() => dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })), 200) }); await wait(1100) } await shot('stop' + i) }

@@ -11,22 +11,22 @@
     <meta property="og:title" content="Run, David!" />
     <meta property="og:description" content="A résumé, chased by ostriches. They only want fifteen minutes." />
     <meta property="og:url" content="%VITE_SITE%" />
-    <meta property="og:image" content="%VITE_SITE%og.jpg?v=4" />
+    <meta property="og:image" content="%VITE_SITE%og.jpg?v=6" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A small monkey with enormous eyes runs from a flock of ostriches in blazers while résumé pages fly" />
     <meta property="og:site_name" content="David Yen" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="./favicon.ico?v=4" sizes="16x16 32x32 48x48" />
-    <link rel="icon" href="./favicon.png?v=4" type="image/png" sizes="96x96" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4" />
+    <link rel="icon" href="./monkey.ico?v=6" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="./monkey.png?v=6" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="./monkey-home.png?v=6" />
   </head>
   <body data-state="load">
     <canvas id="stage" aria-hidden="true"></canvas>
 
     <header id="hud">
       <div id="counts">
-        <span class="pop" title="Pages of his résumé"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 6h17l8 8v28H13z"/><path d="M29 6v9h9M19 23h13M19 30h13M19 37h8"/></svg><b id="n-pages">0/29</b></span>
+        <span class="pop" title="Pages of his résumé"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 6h17l8 8v28H13z"/><path d="M29 6v9h9M19 23h13M19 30h13M19 37h8"/></svg><b id="n-pages">0/39</b></span>
         <span class="pop" title="Recruiters behind him"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 44c1-8 1-15-1-21-4-1-7-5-7-9 0-5 4-9 9-9 4 0 7 2 9 5l13 5c1 1 0 3-1 3l-12 3c-3 3-3 14-2 23"/><circle cx="21" cy="13" r="4.5"/><path d="M20 13h.1"/></svg><b id="n-birds">1</b></span>
       </div>
       <nav>
@@ -51,16 +51,12 @@
       <button data-do="jump" type="button" tabindex="-1" aria-label="Jump"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40c2-16 9-26 24-28"/><path d="M23 6l12 6-6 12"/></svg></button>
     </div>
 
-    <section id="float" aria-live="polite">
-      <button id="prev" type="button" aria-label="The one before"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 8L14 24l16 16"/></svg></button>
-      <div><h2></h2><p></p><span><a id="f-open" target="_blank" rel="noopener">Open it</a><a id="f-code" target="_blank" rel="noopener">Code</a></span></div>
-      <button id="next" type="button" aria-label="The next one"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 8l16 16-16 16"/></svg></button>
-    </section>
+    <a id="ask" href="mailto:davidyen1124@gmail.com">Email David</a>
 
     <section id="end">
       <h2 id="end-h"></h2>
       <p id="end-p"></p>
-      <div><a class="big" href="mailto:davidyen1124@gmail.com">Email David</a><a href="./resume.pdf" target="_blank" rel="noopener">PDF</a><a href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub</a><button id="after" type="button">After hours</button><button id="again" type="button">Run again</button></div>
+      <div><a class="big" href="mailto:davidyen1124@gmail.com">Email David</a><button id="end-cv" type="button">Résumé</button><a href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub</a></div>
     </section>
 
     <div id="map" hidden><div><h2>Where to?</h2><button class="x" type="button" aria-label="Close the map"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12l24 24M36 12L12 36"/></svg></button><ol></ol></div></div>
@@ -68,7 +64,7 @@
 
     <main id="cv" aria-label="Résumé">
       <article>
-        <button class="x" type="button" aria-label="Back to the chase"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12l24 24M36 12L12 36"/></svg></button>
+        <div class="bar"><button class="x" type="button" aria-label="Back to the chase"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12l24 24M36 12L12 36"/></svg></button></div>
         <header>
           <h1>David Yen</h1>
           <p class="lede">Full-stack engineer in Sunnyvale, California, for eleven-plus years. I make big things feel small and slow things feel fast. In TypeScript, mostly.</p>
@@ -151,16 +147,16 @@
         </section>
         <h2>After hours</h2>
         <ul class="projects">
-          <li><h3>Taipei MRT</h3><p>A whole Taipei Metro station in the browser. Trains, a rush hour, and one strict rule: no eating.</p><span><a href="https://taipei-main-station.pages.dev" target="_blank" rel="noopener">Open it</a></span></li>
-          <li><h3>Taipei Bus</h3><p>A ride on a city bus. The driver is late. Hold on to something.</p><span><a href="https://taipei-bus-ride.pages.dev" target="_blank" rel="noopener">Open it</a></span></li>
-          <li><h3>Momo Sim</h3><p>You are my cat. Nobody is home. Be bad.</p><span><a href="https://momo-sim.pages.dev" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/momo-sim" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Momo Rave</h3><p>The same cat, at night, on a rooftop, with speakers.</p><span><a href="https://davidyen1124.github.io/momo-rave/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/momo-rave" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Flop Fight</h3><p>Two people. One priority seat. No bones.</p><span><a href="https://flop-fight.pages.dev" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/flop-fight" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Santa Egg City</h3><p>Christmas City with one typo, taken seriously. Santa pays for it.</p><span><a href="https://davidyen1124.github.io/santa-egg-city/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/santa-egg-city" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Blue Ribbon Pig</h3><p>A picture book about a pig who loves to cook. He reads the menu last.</p><span><a href="https://davidyen1124.github.io/blue-ribbon-pig/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/blue-ribbon-pig" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Rice Ball Riot</h3><p>The rice balls got out of the soup, and they are fast.</p><span><a href="https://riceballriot.pages.dev" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/rice-ball-riot" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Minibar Panic</h3><p>Sip it. Slip it back. Don’t get charged.</p><span><a href="https://davidyen1124.github.io/minibar-panic/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/minibar-panic" target="_blank" rel="noopener">Code</a></span></li>
-          <li><h3>Slice of Life Crisis</h3><p>Cut the cake. Blow out the candle. Feel something.</p><span><a href="https://davidyen1124.github.io/slice-of-life-crisis/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/slice-of-life-crisis" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="mrt"><h3>Taipei Metro</h3><p>A whole station in the browser. Trains, a rush hour, and one strict rule: no eating.</p><span><a href="https://taipei-main-station.pages.dev" target="_blank" rel="noopener">Open it</a></span></li>
+          <li data-fact="bus"><h3>Taipei Bus</h3><p>A ride on a city bus. The driver is late. Hold on to something.</p><span><a href="https://taipei-bus-ride.pages.dev" target="_blank" rel="noopener">Open it</a></span></li>
+          <li data-fact="momo"><h3>Momo Sim</h3><p>You are my cat. Nobody is home. Be bad.</p><span><a href="https://momo-sim.pages.dev" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/momo-sim" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="rave"><h3>Momo Rave</h3><p>The same cat, at night, on a rooftop, with speakers.</p><span><a href="https://davidyen1124.github.io/momo-rave/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/momo-rave" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="flop"><h3>Flop Fight</h3><p>Two people. One priority seat. No bones.</p><span><a href="https://flop-fight.pages.dev" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/flop-fight" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="egg"><h3>Santa Egg City</h3><p>Christmas City with one typo, taken seriously. Santa pays for it.</p><span><a href="https://davidyen1124.github.io/santa-egg-city/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/santa-egg-city" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="pig"><h3>Blue Ribbon Pig</h3><p>A picture book about a pig who loves to cook. He reads the menu last.</p><span><a href="https://davidyen1124.github.io/blue-ribbon-pig/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/blue-ribbon-pig" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="rice"><h3>Rice Ball Riot</h3><p>The rice balls got out of the soup, and they are fast.</p><span><a href="https://riceballriot.pages.dev" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/rice-ball-riot" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="bar"><h3>Minibar Panic</h3><p>Sip it. Slip it back. Don’t get charged.</p><span><a href="https://davidyen1124.github.io/minibar-panic/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/minibar-panic" target="_blank" rel="noopener">Code</a></span></li>
+          <li data-fact="cake"><h3>Slice of Life Crisis</h3><p>Cut the cake. Blow out the candle. Feel something.</p><span><a href="https://davidyen1124.github.io/slice-of-life-crisis/" target="_blank" rel="noopener">Open it</a> <a href="https://github.com/davidyen1124/slice-of-life-crisis" target="_blank" rel="noopener">Code</a></span></li>
         </ul>
         <p class="more">And the rest of the pile: <a href="https://github.com/davidyen1124/organ-bank" target="_blank" rel="noopener">organ-bank</a>, <a href="https://github.com/davidyen1124/tomb-raver" target="_blank" rel="noopener">tomb-raver</a>, <a href="https://github.com/davidyen1124/joy-of-pebbling" target="_blank" rel="noopener">joy-of-pebbling</a>, <a href="https://github.com/davidyen1124/suffer-with-me" target="_blank" rel="noopener">suffer-with-me</a>, <a href="https://github.com/davidyen1124/pebble-prime" target="_blank" rel="noopener">pebble-prime</a>, <a href="https://github.com/davidyen1124/enoki-tomorrow" target="_blank" rel="noopener">enoki-tomorrow</a>, <a href="https://github.com/davidyen1124/mr-goodchoice" target="_blank" rel="noopener">mr-goodchoice</a>, <a href="https://github.com/davidyen1124/rainforest-sounds" target="_blank" rel="noopener">rainforest-sounds</a>, <a href="https://github.com/davidyen1124/coffee-day" target="_blank" rel="noopener">coffee-day</a>, <a href="https://github.com/davidyen1124/fortune-cookie" target="_blank" rel="noopener">fortune-cookie</a>, <a href="https://github.com/davidyen1124/taiwan-weather-live" target="_blank" rel="noopener">taiwan-weather-live</a>, <a href="https://github.com/davidyen1124/jiaobei" target="_blank" rel="noopener">jiaobei</a>, <a href="https://github.com/davidyen1124/beaver-bounce" target="_blank" rel="noopener">beaver-bounce</a>, <a href="https://github.com/davidyen1124/chinese-band" target="_blank" rel="noopener">chinese-band</a>, <a href="https://github.com/davidyen1124/infinite-neck" target="_blank" rel="noopener">infinite-neck</a>, <a href="https://github.com/davidyen1124/pixel-eyes" target="_blank" rel="noopener">pixel-eyes</a>, <a href="https://github.com/davidyen1124/route66-diary" target="_blank" rel="noopener">route66-diary</a>, <a href="https://github.com/davidyen1124/beaveragent" target="_blank" rel="noopener">beaveragent</a>, <a href="https://github.com/davidyen1124/citrus-stare" target="_blank" rel="noopener">citrus-stare</a>, <a href="https://github.com/davidyen1124/suear-mjpeg-over-adb" target="_blank" rel="noopener">suear-mjpeg-over-adb</a>, <a href="https://github.com/davidyen1124/manhattan-loudness" target="_blank" rel="noopener">manhattan-loudness</a>, <a href="https://github.com/davidyen1124/chunlian-cam" target="_blank" rel="noopener">chunlian-cam</a>, <a href="https://github.com/davidyen1124/taiko-nights" target="_blank" rel="noopener">taiko-nights</a>, <a href="https://github.com/davidyen1124/mrt-app" target="_blank" rel="noopener">mrt-app</a>, <a href="https://github.com/davidyen1124/cursed-face" target="_blank" rel="noopener">cursed-face</a>, <a href="https://github.com/davidyen1124/gut-feel-exchange" target="_blank" rel="noopener">gut-feel-exchange</a>, <a href="https://github.com/davidyen1124/museum-dot-map" target="_blank" rel="noopener">museum-dot-map</a>, <a href="https://github.com/davidyen1124/inkflow" target="_blank" rel="noopener">inkflow</a>, <a href="https://github.com/davidyen1124/route-cause-analysis" target="_blank" rel="noopener">route-cause-analysis</a>, <a href="https://github.com/davidyen1124/caltrain-mcp" target="_blank" rel="noopener">caltrain-mcp</a>.</p>
         <h2>Awards</h2>

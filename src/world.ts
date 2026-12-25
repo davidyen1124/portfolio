@@ -1,14 +1,14 @@
 // The photographed places. Their light was worked out in Blender: colour × lightmap, and a second small picture says how much of that light
 // comes straight from the sun, so that the animals can stand in its way.
 import * as THREE from 'three'
-import { aniso, gltf, hdr, picture, renderer, scene, sun, key as keyDir } from './gfx'
+import { aniso, gltf, hdr, picture, renderer, scene, sun, aim, key as keyDir } from './gfx'
 import { mood, type Mood } from './paint'
 import { max, min, mod, url } from './util'
 
 export type WorldId = 'office' | 'zoom' | 'typeface' | 'houzz' | 'yahoo' | 'chocolabs' | 'dcard' | 'sparks' | 'desk'
 export interface Info {
   key: { dir: number[]; color: number[]; k: number }; sky: number[]; exposure: number; lm: Record<'strip' | 'kit', { range: number }>; back: { range: number; hfov: number; vfov: number; eye: number[] }
-  mid: { file: string; range: number; z: number; y0: number; w: number; h: number }[]; strip: { len: number }; kit: Record<string, { size: number[]; top?: number; points?: Record<string, number[]> }>
+  mid: { file: string; range: number; z: number; y0: number; w: number; h: number }[]; strip: { len: number }; kit: Record<string, { size: number[]; min: number[]; top?: number; points?: Record<string, number[]> }>
 }
 const V = THREE.Vector3
 /** Colour × baked light, dimmed where something moving stands in the sun; a little relief from the normal map; reflections on what shines. */
@@ -65,7 +65,7 @@ void main(){ vec4 a=vec4(uCol,1.);
   vec4 q=texture(tOrm,vU); r*=q.g; me*=q.b;
   #endif
   vec3 f0=mix(vec3(.04),a.rgb,me),F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-max(dot(Nd,V),0.),5.); float lum=clamp(dot(L,vec3(.33))*.9,.12,1.3);
-  c=c*(1.-me)+envAt(reflect(-V,Nd),r)*F*lum;
+  c=c*(1.-me)+envAt(reflect(-V,normalize(mix(N,Nd,me))),r)*F*lum; // what is polished mirrors with its surface: the grain (a compressed picture) would break the light into blocks
  #endif
  #ifdef GLASS
   float fr=pow(1.-abs(dot(N,V)),3.); gl_FragColor=vec4(envAt(reflect(-V,N),.05)*(.12+.9*fr)+vec3(.02),clamp(.1+.6*fr,0.,.9));
@@ -88,6 +88,8 @@ export function printed(tex: THREE.Texture, glow = 1) {
 }
 const backMat = (t: THREE.Texture, range: number, clear: boolean) => new THREE.ShaderMaterial({ transparent: clear, depthWrite: false, depthTest: clear, uniforms: { t: { value: t }, g: { value: range } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 u; uniform sampler2D t; uniform float g; void main(){ vec4 c=texture2D(t,u); gl_FragColor=vec4(c.rgb*g,${clear ? 'c.a' : '1.'});\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })
 
+/** How high somebody stands on things that are round, rough or soft: measured in the middle, not at the highest corner. */
+const TOPS: Record<string, number> = { drum: 1.13, boulder_c: 1.15, rock_a: 0.94, rock_b: 1.12, box_a: 0.84, hydrant: 1.24, vs_s: 2.1, sofa: 0.71, bed: 0.71 }
 export class World {
   info!: Info; root = new THREE.Group(); private kit = new Map<string, THREE.Object3D>(); private strips: THREE.Object3D[] = []; private back?: THREE.Mesh; private mids: { m: THREE.Mesh; z: number; w: number }[] = []
   env: THREE.Texture | null = null; ready = false; mood: Mood
@@ -112,6 +114,7 @@ export class World {
     })
     for (const o of [...g.scene.children]) { const strip = o.name.startsWith('strip_'); dress(o, strip); if (strip) this.strips.push(o); else this.kit.set(o.name, o) }
     this.strips.sort((a, b) => a.name.localeCompare(b.name))
+    for (const k in TOPS) if (I.kit[k]) I.kit[k].top = TOPS[k]
     if (back) { const d = 200, w = 2 * d * Math.tan((I.back.hfov * Math.PI) / 360), h = 2 * d * Math.tan((I.back.vfov * Math.PI) / 360); const pg = new THREE.PlaneGeometry(w, h * 1.8), pu = pg.attributes.uv; for (let i = 0; i < 4; i++) pu.setY(i, (pu.getY(i) - 0.5) * 1.8 + 0.5); /* a tall phone sees above and below it: the last row of the blurred picture goes on */ const b = (this.back = new THREE.Mesh(pg, backMat(back, I.back.range, false))); b.renderOrder = -10; b.position.z = 13.5 - d; b.frustumCulled = false; this.root.add(b) }
     mids.forEach((t, i) => { const m = I.mid[i]; if (!t) return; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; const n = 5, geo = new THREE.PlaneGeometry(m.w * n, m.h); const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * n); const q = new THREE.Mesh(geo, backMat(t, m.range, true)); q.position.set(0, m.y0 + m.h / 2, m.z); q.renderOrder = -9 + i; q.frustumCulled = false; this.root.add(q); this.mids.push({ m: q, z: m.z, w: m.w }) })
     this.ready = true; return this
@@ -145,6 +148,8 @@ export class World {
       const m = new THREE.Mesh(e, h.material); m.receiveShadow = h.receiveShadow; m.renderOrder = h.renderOrder; m.userData = h.userData; h.add(m)
     }
   }
+  /** The hills move behind the big white wall of the next place, and look as big as before. */
+  behind(z = -27.6) { for (const m of this.mids) if (m.z > z) { const k = (13.5 - z) / (13.5 - m.z); m.m.scale.setScalar(k); m.m.position.y = 3.2 + (m.m.position.y - 3.2) * k; m.m.position.z = m.z = z; m.w *= k } }
   /** Off the graphics chip. */
   drop() { this.show(false); scene.remove(this.root); this.gone = true; const seen = new Set<THREE.Material>(); const wipe = (o: THREE.Object3D) => o.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); const k = m.material as THREE.ShaderMaterial; if (seen.has(k)) return; seen.add(k); for (const u of Object.values(k.uniforms ?? {})) { const t = u?.value as THREE.Texture | null; if (t?.isTexture) { t.dispose(); (t.image as ImageBitmap | null)?.close?.() } } k.dispose() }); wipe(this.root); for (const k of this.kit.values()) wipe(k); for (const s of this.strips) wipe(s); this.env?.dispose() }
   gone = false
@@ -155,8 +160,8 @@ export class World {
     for (const m of this.mids) m.m.position.x = x - mod(x, m.w)
     for (const s of this.laid) s.o.visible = s.x + s.len > x - half * 2.1 - 2 && s.x < x + half * 2.1 + 2
   }
-  show(on: boolean) { this.root.visible = on; if (on) { if (!this.root.parent) scene.add(this.root); mood(this.mood); keyDir.set(...(this.info.key.dir as [number, number, number])).normalize(); sun.intensity = 1 } }
-  setMood() { mood(this.mood) }
+  show(on: boolean) { this.root.visible = on; if (on) { if (!this.root.parent) scene.add(this.root); this.setMood(); sun.intensity = 1 } }
+  setMood() { mood(this.mood); aim.set(...(this.info.key.dir as [number, number, number])).normalize() }
   has(name: string) { return this.kit.has(name) }
   /** One thing of it brighter than the rest of its kind. The same program and the same pictures. */
   bright(o: THREE.Object3D, k: number) { o.traverse((c) => { const h = c as THREE.Mesh, m = h.material as THREE.ShaderMaterial | undefined; if (!m?.uniforms?.uGain) return; const q = m.clone(), u = m.uniforms; q.uniforms = { ...u, uGain: { value: k } }; h.material = q }) }

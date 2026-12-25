@@ -9,13 +9,13 @@ import { scene, view } from './gfx'
 import { Loose, phys } from './phys'
 import { warm } from './warm'
 import { zoo } from './zoo'
-import { Spring, abs, max, min, rand, sin } from './util'
+import { Spring, abs, damp, max, min, rand, sin } from './util'
 
 export type Floor = 'stone' | 'wood' | 'metal' | 'paper' | 'snow' | 'cloth' | 'grass'
 /** Something to stand on. One can always jump up through it. y1: the height at its far end, if it slopes. */
-export interface Plat { x0: number; x1: number; y: number; y1?: number; vx: number; vy: number; live: boolean; floor: Floor; o?: THREE.Object3D; dx: number; dy: number; bounce?: number; on?: (r: Runner, hard: number) => void; off?: () => void; birds?: boolean }
+export interface Plat { x0: number; x1: number; y: number; y1?: number; vx: number; vy: number; live: boolean; floor: Floor; o?: THREE.Object3D; dx: number; dy: number; bounce?: number; on?: (r: Runner, hard: number) => void; off?: () => void; birds?: boolean; /** Not much higher than his knees: he hops up by himself. */ step?: boolean; /** Rock or brick all the way down: nobody comes up through it. */ solid?: boolean; /** How far it reaches towards us (measured once), and how far down. */ front?: number; deep?: number }
 /** A front that one can run into (its top is a Plat of its own), or a thing to slide under (y0 > .5). */
-export interface Wall { x0: number; x1: number; y0: number; y1: number; live: boolean; hit?: (r: Runner) => void; o?: THREE.Object3D; dx: number; dy: number; birds?: boolean; /** How fast it throws him on. */ over?: number }
+export interface Wall { x0: number; x1: number; y0: number; y1: number; live: boolean; hit?: (r: Runner) => void; o?: THREE.Object3D; dx: number; dy: number; birds?: boolean; /** How fast it throws him on. */ over?: number; front?: number }
 export interface Page { x: number; y: number; id: string; gold: boolean; got: boolean; gone: boolean; o?: THREE.Object3D }
 export interface Hook { x: number; y: number; live: boolean; o?: THREE.Object3D; dx: number; dy: number; swing?: (a: number) => void }
 export interface Bunch { x: number; y: number; got: boolean }
@@ -24,13 +24,17 @@ export interface Go { run: Runner; flock: Flock; say: (id: string, o?: { over?: 
 
 export abstract class Level {
   x0 = 0; root = new THREE.Group(); t = 0
-  plats: Plat[] = []; walls: Wall[] = []; pages: Page[] = []; hooks: Hook[] = []; bunches: Bunch[] = []; triggers: Trigger[] = []; ticks: ((dt: number, t: number) => void)[] = []
+  plats: Plat[] = []; walls: Wall[] = []; pages: Page[] = []; hooks: Hook[] = []; bunches: Bunch[] = []; triggers: Trigger[] = []; ticks: ((dt: number, t: number) => void)[] = []; /** Things in the lane that nobody can stand on: the recruiters run around them, on our side. */ aside: { o: THREE.Object3D; r: number; live?: () => boolean }[] = []
   /** Height of the ground everywhere, or null: there is none. */
   ground: number | null = 0; floor: Floor = 'stone'; speed = 6.4; abstract len: number
   /** Falling below this: somebody kicks him back up. */
   depth = -5
+  /** The camera stays down for everything lower than this. */
+  calm = 0
   constructor(public world: World) {}
   abstract make(): void
+  /** What has to be there before make(). */
+  load?(): Promise<void>
   go!: Go
   build(x0: number, go: Go) { this.x0 = x0; this.go = go; this.root.name = 'level ' + this.world.id; this.make(); this.root.visible = false; scene.add(this.root); return warm(this.root) }
   actors: { a: Actor; f?: (a: Actor, dt: number, t: number) => void }[] = []; loose: Loose[] = []; private solids: ReturnType<typeof phys.solid>[] = []
@@ -70,7 +74,7 @@ export abstract class Level {
   /** A piece that falls out of the sky when he is lead metres away, and stays: then one can stand on it. */
   fall(name: string, x: number, o: { lead?: number; h?: number; y?: number; z?: number; turn?: number; floor?: Floor; top?: number; inset?: number; plat?: Partial<Plat>; wall?: boolean; sound?: string; land?: () => void; dust?: boolean; quiet?: boolean } = {}) {
     const y = o.y ?? 0, b = this.block(name, x, y, o.z ?? 0, o), g = b.o, h = y + (o.h ?? 13); let v = 0, st = 0, w = 0; g.position.y = h; g.visible = false; b.p.live = false; if (b.f) b.f.live = false
-    this.at(x - (o.lead ?? 9), () => { st = 1; g.visible = true; if (!o.quiet) this.go.sfx('whistle', { v: 0.5, x: g.position.x }) })
+    this.at(x - (o.lead ?? 9), () => { const R = this.go.run, T = max(0.25, (b.p.x0 - 1 - R.x) / max(R.vx, 9)); v = -max(0, (h - y - 23 * T * T) / T); /* it is down before he is there */ st = 1; g.visible = true; if (!o.quiet) this.go.sfx('whistle', { v: 0.5, x: g.position.x }) })
     this.tick((dt) => {
       if (st === 0 || st === 3) return
       if (st === 1) { v -= 46 * dt; g.position.y += v * dt; g.rotation.z = 0.12 * sin(g.position.y * 0.5 + x); if (g.position.y <= y) { g.position.y = y; const hard = -v; v = -v * 0.2; w = rand(-0.05, 0.05); if (hard > 5) { b.p.live = true; if (b.f) b.f.live = true; this.go.sfx(o.sound ?? 'thud', { x: g.position.x }); this.go.shake(min(1, hard / 34)); if (o.dust !== false) { fx.burst('puff', g.position.x - 1.2, y + 0.15, 6, { vx: -3, vy: 1.6, spread: 1.5 }); fx.burst('puff', g.position.x + 1.2, y + 0.15, 6, { vx: 3, vy: 1.6, spread: 1.5 }) } o.land?.() } else { v = 0; st = 2 } } }
@@ -84,7 +88,7 @@ export abstract class Level {
   wall(x: number, w: number, y0: number, y1: number, o?: Partial<Wall>): Wall { const p: Wall = { x0: this.x0 + x, x1: this.x0 + x + w, y0, y1, live: true, dx: 0, dy: 0, birds: true, ...o }; if (p.o) { p.dx = p.o.position.x - p.x0; p.dy = p.y0 - p.o.position.y } this.walls.push(p); return p }
   /** A solid thing: a front to bump into and a top to stand on. */
   block(name: string, x: number, y = 0, z = 0, o: { floor?: Floor; top?: number; inset?: number; turn?: number; plat?: Partial<Plat>; wall?: boolean } = {}) {
-    const g = this.put(name, x, y, z, o.turn ?? 0), k = this.world.size(name), w = k.size[0] - (o.inset ?? 0.1) * 2, top = o.top ?? k.top ?? k.size[1]
+    const g = this.put(name, x, y, z, o.turn ?? 0), k = this.world.size(name), w = k.size[0] - (o.inset ?? 0.1) * 2, top = o.top ?? k.top ?? k.size[1]; if (!o.turn && k.min) x += k.min[0] + k.size[0] / 2 // not every piece is drawn around its middle
     const p = this.plat(x - w / 2, w, y + top, o.floor, { o: g, ...o.plat }), f = o.wall === false ? null : this.wall(x - w / 2, Math.min(w, 0.6), y, y + top - 0.12, { o: g }); return { o: g, p, f }
   }
   page(x: number, y: number, id: string, gold = false) { const p: Page = { x: this.x0 + x, y, id, gold, got: false, gone: false }; this.pages.push(p); return p }
@@ -105,4 +109,20 @@ export abstract class Level {
     for (const p of this.plats) if (p.live && x >= p.x0 && x <= p.x1 && (!birds || p.birds)) { const h = p.y1 === undefined ? p.y : p.y + ((p.y1 - p.y) * (x - p.x0)) / (p.x1 - p.x0); if (h <= y + 0.01 && (!b || h > b.y)) b = { y: h, p } }
     return b
   }
+  /** The lowest thing one can stand on that hangs above x between the heights y and y + h: somebody is about to put his head through it. */
+  above(x: number, y: number, h: number, birds = false): Plat | null { let b: Plat | null = null; for (const p of this.plats) if (p.live && !p.solid && p.y1 === undefined && x >= p.x0 - 0.35 && x <= p.x1 + 0.35 && (!birds || p.birds) && p.y > y && p.y < y + h && (!b || p.y < b.y)) b = p; return b }
+  /** Whoever jumps up through something passes in front of it: how far towards us he has to come. */
+  /** Whoever is thrown over a front he ran into goes up on our side of it. */
+  before(w: Wall) { if (w.front === undefined) { const b = w.o && new THREE.Box3().setFromObject(w.o); w.front = b && !b.isEmpty() /* a thing the herd draws has no shape here */ ? Math.min(1.9, b.max.z + 0.5) : 1.35 } return w.front }
+  /** Something that hangs from above and has a place p (its own measure) to hold on to, at x, y. When his tail pulls at it, it leans over, but the place stays in the tail. */
+  hangs(name: string, x: number, y: number, p: number[], k = 0.3) {
+    const o = this.put(name, x, y - p[1], 0), s = { o, lift: 0, h: null as unknown as Hook }; let r = 0, to = 0; s.h = this.hook(x, y, undefined, (a) => { to = a * k })
+    this.tick((dt, t) => { const held = this.go.run.hook === s.h; r = damp(r, held ? to : 0.035 * sin(t * 1.4 + x), held ? 12 : 2.2, dt); const c = Math.cos(r), n = sin(r); o.rotation.z = r; o.position.x = this.x0 + x - (p[0] * c - p[1] * n); o.position.y = y + s.lift - (p[0] * n + p[1] * c) }); return s
+  }
+  /** Where he runs along the front of something that is as deep as the lane. */
+  yards: { x0: number; x1: number; z: number }[] = []
+  yard(x: number) { for (const q of this.yards) if (x > this.x0 + q.x0 - 0.75 && x < this.x0 + q.x1 + 0.4) return q.z; return 0 }
+  past(p: Plat) { if (p.front === undefined) { const o = p.o && new THREE.Box3().setFromObject(p.o), b = o && !o.isEmpty() ? o : null; p.front = b ? Math.min(1.9, b.max.z + 0.45) : 1.5; p.deep = b ? p.y - b.min.y : 0 } return p.front }
+  /** A thing one can stand on, and he comes down next to it instead: he falls past the front of it. */
+  beside(x: number, y: number): Plat | null { for (const p of this.plats) if (p.live && !p.solid && p.o && p.y1 === undefined && x > p.x0 - 0.8 && x < p.x1 + 0.5 && y < p.y - 0.25 && this.past(p) && y + 1.2 > p.y - p.deep!) return p; return null }
 }

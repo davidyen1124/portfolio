@@ -81,10 +81,11 @@ then all of them: rhythm trampolines. "V.S.": two frogs argue whether pineapple 
 him: "Where do you see yourself in five years?" Gold: Mobile Hero 2012 (Chinese Band), IDEAS Show 2013 (Friendly Restaurant Taipei).
 
 **8 · Before 2012.** The page is white. `school` (Tamkang University, B.S. Computer Science, 2015). The page ends. 3,214 ostriches. He turns round: "WHAT do you want?" Janet: "Your email?" They have been standing on it the whole time:
-davidyen1124@gmail.com, eight metres tall. Buttons: email, PDF, GitHub. "Oh. … That's it?" "That's it!" and they all cheer.
+davidyen1124@gmail.com, eight metres tall. One button: Email David. "You could have just ASKED!" "We did! For fifteen minutes!" and they all cheer. Six seconds later (or at a tap) he turns to the edge and jumps.
 
-**9 · After hours.** The page lies on his desk, in the office from the start. The ostriches carry him along it, past the keyboard, the lamp and the noodle cup, in a parade: ten floats, one per side project, each with a real picture of it and somebody
-acting it out. Tap a float: it opens. At the end he is back in the chair with his noodles. The door opens …
+**9 · After hours.** The page lay on his desk the whole time. He lands on it among giant pencils and keeps running, everybody behind him: ten toy wagons, one per side project, each with a real picture of it, its name, somebody acting it out, and a
+page to catch (the card has a link to the real thing). He says the name of each as he gets there. A wagon he lands on rolls. Between them: a pencil, erasers that bounce, string lights to swing from, a ramp, eggs, rice balls that run along, a limbo.
+Then he remembers his noodles. Back in the chair, they are cold. The door opens … Three buttons: Email David, Résumé, GitHub.
 
 ## Sound
 One tune for the whole chase in ten arrangements (one per world) at one tempo, so they cross on the beat. Effects are CC0 recordings. Voices are made on this Mac.

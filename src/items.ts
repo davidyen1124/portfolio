@@ -18,7 +18,7 @@ export class Items {
   constructor() {
     const g = new THREE.PlaneGeometry(0.86, 1.12, 3, 5), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, 0.22 * P.getY(i) ** 2 + 0.05 * P.getX(i)); g.computeVertexNormals()
     const mk = (mat: THREE.Material, n: number, name: string, geo: THREE.BufferGeometry = g) => { const o = new THREE.InstancedMesh(geo, mat, n); o.frustumCulled = false; o.count = 0; o.instanceMatrix.array.fill(0); o.name = name; scene.add(o); return o }
-    this.sheets = mk(flat('#ffffff', { both: true, map: sheetArt() }), 12, 'pages'); this.golds = mk(flat('#ffffff', { both: true, map: sheetArt(true) }), 3, 'gold pages'); this.sheets.castShadow = this.golds.castShadow = true
+    this.sheets = mk(flat('#ffffff', { both: true, many: true, map: sheetArt() }), 12, 'pages'); this.golds = mk(flat('#ffffff', { both: true, many: true, map: sheetArt(true) }), 3, 'gold pages'); this.sheets.castShadow = this.golds.castShadow = true
     this.rings = mk(new THREE.MeshBasicMaterial({ map: ringArt(), transparent: true, depthWrite: false, toneMapped: false }), 8, 'rings', new THREE.PlaneGeometry(0.9, 0.9)); this.rings.renderOrder = 6; scene.add(this.bunch.group, this.peel.group)
   }
   throwPeel(r: Runner) { this.bananas--; this.peels.push({ x: r.x - 0.2, y: r.y + 0.9, vx: r.vx * 0.1 - 1.5, vy: 6, down: false, left: 2, r: 0, t: 0 }); if (this.peels.length > 9) this.peels.shift() }
@@ -29,7 +29,7 @@ export class Items {
       const y = g.y + 0.12 * sin(t * 2.6 + g.x), near = max(0, 1 - hypot(g.x - r.x, g.y - r.y - 0.7) / 3), k = 1 + near * 0.18 + (g.gold ? 0.16 : 0); face(g.x); m.compose(p.set(g.x, y, 0.25), q, s.setScalar(k)); if (g.gold) this.golds.setMatrixAt(b++, m); else this.sheets.setMatrixAt(a++, m)
       if (g.gold && Math.random() < dt * 9) fx.burst('star', g.x, y, 1, { spread: 1.6, box: 0.5, s: 0.7 })
     }
-    if (L) for (const h of L.hooks) if (h.live && abs(h.x - view.x) < half && c < 8 && h.x > r.x - 1) { const d = hypot(h.x - r.x, h.y - r.y - 1), k = (d < 3.2 ? 1.25 : 0.9) + 0.08 * sin(t * 7); m.compose(p.set(h.x, h.y, 0.3), q.setFromEuler(e.set(0, 0, t * 1.4)), s.setScalar(k)); this.rings.setMatrixAt(c++, m) }
+    if (L) for (const h of L.hooks) if (h.live && abs(h.x - view.x) < half && c < 8 && (h.x > r.x - 1 || r.hook === h)) { const d = hypot(h.x - r.x, h.y - r.y - 1), held = r.hook === h, k = held ? 0.62 : (d < 3.2 ? 1.25 : 0.9) + 0.08 * sin(t * 7); m.compose(p.set(h.x, h.y, 0.3), q.setFromEuler(e.set(0, 0, held ? 0 : t * 1.4)), s.setScalar(k)); this.rings.setMatrixAt(c++, m) }
     this.sheets.count = a; this.golds.count = b; this.rings.count = c; this.sheets.visible = a > 0; this.golds.visible = b > 0; this.rings.visible = c > 0; if (a) this.sheets.instanceMatrix.needsUpdate = true; if (b) this.golds.instanceMatrix.needsUpdate = true; if (c) this.rings.instanceMatrix.needsUpdate = true
     this.bunch.begin(); if (L) for (const g of L.bunches) if (!g.got && abs(g.x - view.x) < half) { const w = this.bunch.row(); if (w < 0) break; m.compose(p.set(g.x, g.y - 0.2 + 0.08 * sin(t * 3 + g.x), 0.2), q.setFromEuler(e.set(0, 0.6 * sin(t * 1.6), 0.12 * sin(t * 4))), s.setScalar(1.45)); this.bunch.bone(w, B.body, m) } this.bunch.end()
     this.peel.begin()

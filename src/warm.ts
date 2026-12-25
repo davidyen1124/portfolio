@@ -14,6 +14,8 @@ export async function breathe() {
   if (performance.now() - from < pace.ms) return
   await nextFrame(); at = pace.frame; from = performance.now()
 }
+/** While somebody plays: go on in the next picture. */
+export const rest = () => pace.ms < 10 ? nextFrame() : Promise.resolve()
 const mats = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material : [m.material])
 // The shadow pass picks its own material inside three.js, and would build its program on the spot: this is the same choice, made early.
 const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide } as const
@@ -72,8 +74,15 @@ export function warm(o: THREE.Object3D = scene, fast = false) {
   const built = programs(all), go = () => show(all, tex, built, fast)
   return (line = line.then(go, go))
 }
+/** A big picture goes up in strips: in one piece it would stop the game for up to 60 ms. */
+async function send(t: THREE.Texture) {
+  const im = t.image as ImageBitmap; if (!(im instanceof ImageBitmap) || im.width * im.height < 7e5) { renderer.initTexture(t); return breathe() }
+  const from = new THREE.Texture(im), box = new THREE.Box2(), to = new THREE.Vector2(), rows = Math.ceil(4e5 / im.width), mips = t.generateMipmaps
+  t.source.dataReady = false; renderer.initTexture(t); t.source.dataReady = true // only the room for it
+  for (let y = 0; y < im.height; y += rows) { const end = Math.min(im.height, y + rows); box.min.set(0, y); box.max.set(im.width, end); to.set(0, y); t.generateMipmaps = mips && end === im.height; renderer.copyTextureToTexture(from, t, box, to); t.generateMipmaps = mips; await (pace.ms < 10 ? rest() /* one strip per picture */ : breathe()) }
+}
 async function show(all: THREE.Mesh[], tex: Set<THREE.Texture>, built: Promise<void>, fast: boolean) {
-  for (const t of tex) { renderer.initTexture(t); await breathe() }
+  for (const t of tex) await send(t)
   await built
   const rest = [...all]
   while (rest.length) {

@@ -35,9 +35,9 @@ vec3 lightUp(vec3 col,vec3 N,vec3 V,vec2 g){
 export const WOB = /* glsl */ `vec3 wob(vec3 p){ return sin(p.yzx*vec3(23.,31.,27.)+uBoil*vec3(2.1,1.3,2.9))+.6*sin(p.zxy*vec3(61.,47.,53.)+uBoil*vec3(1.7,2.3,1.1)); }`
 
 /** One painted colour for a simple thing (a banana, a card, a sheet of paper): works for plain, instanced and picture-carrying meshes. */
-export function flat(hex: string, o: { ink?: boolean; both?: boolean; map?: Texture; edge?: number } = {}) {
+export function flat(hex: string, o: { ink?: boolean; both?: boolean; /** For an InstancedMesh. three.js doesn't tell a raw shader so: without this every copy lies at the start of the world. */ many?: boolean; map?: Texture; edge?: number } = {}) {
   return new RawShaderMaterial({
-    glslVersion: GLSL3, side: o.ink ? BackSide : o.both ? DoubleSide : FrontSide, uniforms: { ...L, uC: { value: rgb(hex) }, ...(o.map ? { tMap: { value: o.map } } : {}) },
+    glslVersion: GLSL3, defines: o.many ? { USE_INSTANCING: '' } : {}, side: o.ink ? BackSide : o.both ? DoubleSide : FrontSide, uniforms: { ...L, uC: { value: rgb(hex) }, ...(o.map ? { tMap: { value: o.map } } : {}) },
     vertexShader: `${HEAD} uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform vec3 cameraPosition; in vec3 position,normal; in vec2 uv;
 #ifdef USE_INSTANCING
 in mat4 instanceMatrix;

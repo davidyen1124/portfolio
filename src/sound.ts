@@ -4,7 +4,7 @@ import lens from './voices.json'
 import tunes from './music.json'
 import cuts from './sfx.json'
 import { LINE, type Line } from './script'
-import { abs, clamp, max, mod, pick, rand, url } from './util'
+import { abs, clamp, max, min, mod, pick, rand, url } from './util'
 import { view } from './gfx'
 
 /** A line's length, and when each of its words starts and ends. */
@@ -18,7 +18,7 @@ class Sound {
   ctx: AudioContext | null = null; on = true; now = 0
   private out!: GainNode; private fx!: GainNode; private talk!: GainNode; private band!: GainNode; private dull!: BiquadFilterNode
   private data = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private stuck = 0; private lastT = -1; private shout: GainNode | null = null
-  private line: { l: Line; until: number; from: number; at?: number; src?: AudioBufferSourceNode; done?: () => void } | null = null
+  private line: { l: Line; until: number; from: number; at?: number; src?: AudioBufferSourceNode; done?: () => void; /** Held here, in seconds: the map or the résumé is open. */ held?: number } | null = null; private still = false
   private next: { l: Line; until: number; done?: () => void } | null = null
   private loops = new Map<string, Voice>(); music: { name: string; v: Voice; at: number } | null = null; private wanted = ''
   /** The line that starts, and when each word of it is said. */
@@ -110,11 +110,17 @@ class Sound {
     const me = (this.line = { l, until: this.now + len + 0.2, from: this.now, done } as NonNullable<typeof this.line>)
     if (!this.heard) { this.onLine(l, words); return }
     const c = this.ctx!; this.onLine(null, []); me.until += 1.5      // the words wait for the voice
-    void this.buf('v/' + l.id).then((b) => { if (this.line !== me || c !== this.ctx) return; const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(); me.src = s; me.at = c.currentTime + (c.outputLatency || 0); me.until = this.now + b.duration + 0.15; this.onLine(l, words); this.duck(true) }).catch(() => { if (this.line === me) { me.until = this.now + len; me.from = this.now; this.onLine(l, words) } })
+    void this.buf('v/' + l.id).then((b) => { if (this.line !== me || c !== this.ctx) return; const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(); me.src = s; me.at = c.currentTime + (c.outputLatency || 0); me.until = this.now + b.duration + 0.15; this.onLine(l, words); this.duck(true); if (this.still) { this.still = false; this.pause(true) } }).catch(() => { if (this.line === me) { me.until = this.now + len; me.from = this.now; this.onLine(l, words) } })
+  }
+  /** The game stands still: so does whoever is talking. Afterwards the sentence goes on where it was. */
+  pause(on: boolean) {
+    if (on === this.still) return; this.still = on; const l = this.line, c = this.ctx; if (!l || !c) return
+    if (on) { if (l.at === undefined) return; l.held = this.clock(); if (l.src) { l.src.onended = null; try { l.src.stop() } catch { /* already over */ } } }
+    else if (l.held !== undefined) { const at = max(0, l.held); void this.buf('v/' + l.l.id).then((b) => { if (this.line !== l || c !== this.ctx || this.still) return; const s = c.createBufferSource(); s.buffer = b; s.connect(this.talk); s.start(0, min(at, b.duration)); l.src = s; l.at = c.currentTime + (c.outputLatency || 0) - at; l.held = undefined }).catch(() => { l.held = undefined }) }
   }
   length(id: string) { return V[id]?.d ?? 2 }
   /** Seconds into the line that is being said. */
-  clock() { const l = this.line; return !l ? 0 : l.at !== undefined && this.ctx ? this.ctx.currentTime - l.at : this.now - l.from }
+  clock() { const l = this.line; return !l ? 0 : l.held !== undefined ? l.held : l.at !== undefined && this.ctx ? this.ctx.currentTime - l.at : this.now - l.from }
   tick(dt: number) {
     this.now += dt
     if (this.line && this.now > this.line.until) { const d = this.line.done; this.line = null; this.onLine(null, []); this.duck(false); d?.() }

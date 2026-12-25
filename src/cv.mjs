@@ -36,16 +36,16 @@ export const JOBS = [
 const pages = (r) => `https://davidyen1124.github.io/${r}/`
 /** After hours, newest first. repo: only where the code is public. */
 export const PROJECTS = [
-  { id: 'mrt', line: 'f_mrt', name: 'Taipei MRT', live: 'https://taipei-main-station.pages.dev', text: 'A whole Taipei Metro station in the browser. Trains, a rush hour, and one strict rule: no eating.' },
-  { id: 'bus', line: 'f_bus', name: 'Taipei Bus', live: 'https://taipei-bus-ride.pages.dev', text: 'A ride on a city bus. The driver is late. Hold on to something.' },
-  { id: 'momo', line: 'f_momo', repo: 'momo-sim', name: 'Momo Sim', live: 'https://momo-sim.pages.dev', text: 'You are my cat. Nobody is home. Be bad.' },
-  { id: 'rave', line: 'f_rave', repo: 'momo-rave', name: 'Momo Rave', live: pages('momo-rave'), text: 'The same cat, at night, on a rooftop, with speakers.' },
-  { id: 'flop', line: 'f_flop', repo: 'flop-fight', name: 'Flop Fight', live: 'https://flop-fight.pages.dev', text: 'Two people. One priority seat. No bones.' },
-  { id: 'egg', line: 'f_egg', repo: 'santa-egg-city', name: 'Santa Egg City', live: pages('santa-egg-city'), text: 'Christmas City with one typo, taken seriously. Santa pays for it.' },
-  { id: 'pig', line: 'f_pig', repo: 'blue-ribbon-pig', name: 'Blue Ribbon Pig', live: pages('blue-ribbon-pig'), text: 'A picture book about a pig who loves to cook. He reads the menu last.' },
-  { id: 'rice', line: 'f_rice', repo: 'rice-ball-riot', name: 'Rice Ball Riot', live: 'https://riceballriot.pages.dev', text: 'The rice balls got out of the soup, and they are fast.' },
-  { id: 'bar', line: 'f_bar', repo: 'minibar-panic', name: 'Minibar Panic', live: pages('minibar-panic'), text: 'Sip it. Slip it back. Don’t get charged.' },
-  { id: 'cake', line: 'f_cake', repo: 'slice-of-life-crisis', name: 'Slice of Life Crisis', live: pages('slice-of-life-crisis'), text: 'Cut the cake. Blow out the candle. Feel something.' },
+  { id: 'mrt', name: 'Taipei Metro', live: 'https://taipei-main-station.pages.dev', text: 'A whole station in the browser. Trains, a rush hour, and one strict rule: no eating.' },
+  { id: 'bus', name: 'Taipei Bus', live: 'https://taipei-bus-ride.pages.dev', text: 'A ride on a city bus. The driver is late. Hold on to something.' },
+  { id: 'momo', repo: 'momo-sim', name: 'Momo Sim', live: 'https://momo-sim.pages.dev', text: 'You are my cat. Nobody is home. Be bad.' },
+  { id: 'rave', repo: 'momo-rave', name: 'Momo Rave', live: pages('momo-rave'), text: 'The same cat, at night, on a rooftop, with speakers.' },
+  { id: 'flop', repo: 'flop-fight', name: 'Flop Fight', live: 'https://flop-fight.pages.dev', text: 'Two people. One priority seat. No bones.' },
+  { id: 'egg', repo: 'santa-egg-city', name: 'Santa Egg City', live: pages('santa-egg-city'), text: 'Christmas City with one typo, taken seriously. Santa pays for it.' },
+  { id: 'pig', repo: 'blue-ribbon-pig', name: 'Blue Ribbon Pig', live: pages('blue-ribbon-pig'), text: 'A picture book about a pig who loves to cook. He reads the menu last.' },
+  { id: 'rice', repo: 'rice-ball-riot', name: 'Rice Ball Riot', live: 'https://riceballriot.pages.dev', text: 'The rice balls got out of the soup, and they are fast.' },
+  { id: 'bar', repo: 'minibar-panic', name: 'Minibar Panic', live: pages('minibar-panic'), text: 'Sip it. Slip it back. Don’t get charged.' },
+  { id: 'cake', repo: 'slice-of-life-crisis', name: 'Slice of Life Crisis', live: pages('slice-of-life-crisis'), text: 'Cut the cake. Blow out the candle. Feel something.' },
 ]
 export const MORE = ['organ-bank', 'tomb-raver', 'joy-of-pebbling', 'suffer-with-me', 'pebble-prime', 'enoki-tomorrow', 'mr-goodchoice', 'rainforest-sounds', 'coffee-day', 'fortune-cookie', 'taiwan-weather-live', 'jiaobei', 'beaver-bounce', 'chinese-band', 'infinite-neck', 'pixel-eyes', 'route66-diary', 'beaveragent', 'citrus-stare', 'suear-mjpeg-over-adb', 'manhattan-loudness', 'chunlian-cam', 'taiko-nights', 'mrt-app', 'cursed-face', 'gut-feel-exchange', 'museum-dot-map', 'inkflow', 'route-cause-analysis', 'caltrain-mcp']
 export const AWARDS = [

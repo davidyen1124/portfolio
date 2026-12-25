@@ -1,7 +1,7 @@
 // Writes index.html from src/cv.mjs, so the résumé can be read without the game, without JavaScript, and by a search engine.
 import { writeFileSync } from 'node:fs'
-import { JOBS, PROJECTS, MORE, AWARDS } from '../src/cv.mjs'
-const gh = 'https://github.com/davidyen1124/', V = 4      // V: raise it when the link preview or the icons change
+import { JOBS, PROJECTS, MORE, AWARDS, PAGES } from '../src/cv.mjs'
+const gh = 'https://github.com/davidyen1124/', V = 6      // V: raise it when the link preview or the icons change
 const li = (f, t) => `
             <li data-fact="${f}">${t}</li>`
 const job = (j) => `
@@ -23,7 +23,7 @@ const I = {
   jump: icon('<path d="M10 40c2-16 9-26 24-28"/><path d="M23 6l12 6-6 12"/>'),
   slide: icon('<path d="M8 12c2 14 10 21 28 22"/><path d="M27 24l10 10-11 8"/>'),
   banana: icon('<path d="M12 9c-2 18 7 30 27 30 2 0 3-3 1-4-13-3-19-12-20-26 0-3-7-4-8 0z"/><path d="M20 9l1-4h-6l-1 3"/>'),
-  prev: icon('<path d="M30 8L14 24l16 16"/>'), next: icon('<path d="M18 8l16 16-16 16"/>'), x: icon('<path d="M12 12l24 24M36 12L12 36"/>'), run: icon('<path d="M12 6l30 18-30 18z"/>'),
+  x: icon('<path d="M12 12l24 24M36 12L12 36"/>'), run: icon('<path d="M12 6l30 18-30 18z"/>'),
 }
 const html = `<!doctype html>
 <html lang="en">
@@ -44,16 +44,16 @@ const html = `<!doctype html>
     <meta property="og:image:alt" content="A small monkey with enormous eyes runs from a flock of ostriches in blazers while résumé pages fly" />
     <meta property="og:site_name" content="David Yen" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="./favicon.ico?v=${V}" sizes="16x16 32x32 48x48" />
-    <link rel="icon" href="./favicon.png?v=${V}" type="image/png" sizes="96x96" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=${V}" />
+    <link rel="icon" href="./monkey.ico?v=${V}" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="./monkey.png?v=${V}" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="./monkey-home.png?v=${V}" />
   </head>
   <body data-state="load">
     <canvas id="stage" aria-hidden="true"></canvas>
 
     <header id="hud">
       <div id="counts">
-        <span class="pop" title="Pages of his résumé">${I.page}<b id="n-pages">0/29</b></span>
+        <span class="pop" title="Pages of his résumé">${I.page}<b id="n-pages">0/${PAGES.length + PROJECTS.length}</b></span>
         <span class="pop" title="Recruiters behind him">${I.bird}<b id="n-birds">1</b></span>
       </div>
       <nav>
@@ -78,16 +78,12 @@ const html = `<!doctype html>
       <button data-do="jump" type="button" tabindex="-1" aria-label="Jump">${I.jump}</button>
     </div>
 
-    <section id="float" aria-live="polite">
-      <button id="prev" type="button" aria-label="The one before">${I.prev}</button>
-      <div><h2></h2><p></p><span><a id="f-open" target="_blank" rel="noopener">Open it</a><a id="f-code" target="_blank" rel="noopener">Code</a></span></div>
-      <button id="next" type="button" aria-label="The next one">${I.next}</button>
-    </section>
+    <a id="ask" href="mailto:davidyen1124@gmail.com">Email David</a>
 
     <section id="end">
       <h2 id="end-h"></h2>
       <p id="end-p"></p>
-      <div><a class="big" href="mailto:davidyen1124@gmail.com">Email David</a><a href="./resume.pdf" target="_blank" rel="noopener">PDF</a><a href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub</a><button id="after" type="button">After hours</button><button id="again" type="button">Run again</button></div>
+      <div><a class="big" href="mailto:davidyen1124@gmail.com">Email David</a><button id="end-cv" type="button">Résumé</button><a href="https://github.com/davidyen1124" target="_blank" rel="noopener">GitHub</a></div>
     </section>
 
     <div id="map" hidden><div><h2>Where to?</h2><button class="x" type="button" aria-label="Close the map">${I.x}</button><ol></ol></div></div>
@@ -95,7 +91,7 @@ const html = `<!doctype html>
 
     <main id="cv" aria-label="Résumé">
       <article>
-        <button class="x" type="button" aria-label="Back to the chase">${I.x}</button>
+        <div class="bar"><button class="x" type="button" aria-label="Back to the chase">${I.x}</button></div>
         <header>
           <h1>David Yen</h1>
           <p class="lede">Full-stack engineer in Sunnyvale, California, for eleven-plus years. I make big things feel small and slow things feel fast. In TypeScript, mostly.</p>
@@ -104,7 +100,7 @@ const html = `<!doctype html>
         <h2>Work</h2>${JOBS.map(job).join('')}
         <h2>After hours</h2>
         <ul class="projects">${PROJECTS.map((p) => `
-          <li><h3>${p.name}</h3><p>${p.text}</p><span><a href="${p.live}" target="_blank" rel="noopener">Open it</a>${p.repo ? ` <a href="${gh}${p.repo}" target="_blank" rel="noopener">Code</a>` : ''}</span></li>`).join('')}
+          <li data-fact="${p.id}"><h3>${p.name}</h3><p>${p.text}</p><span><a href="${p.live}" target="_blank" rel="noopener">Open it</a>${p.repo ? ` <a href="${gh}${p.repo}" target="_blank" rel="noopener">Code</a>` : ''}</span></li>`).join('')}
         </ul>
         <p class="more">And the rest of the pile: ${MORE.map((r) => `<a href="${gh}${r}" target="_blank" rel="noopener">${r}</a>`).join(', ')}.</p>
         <h2>Awards</h2>

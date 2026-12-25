@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { aniso } from './gfx'
 
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void
-export const HAND = '"DynaPuff Variable", sans-serif', SERIF = '"EB Garamond", Georgia, serif', PLAIN = 'system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif', HAN = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif'
+export const HAND = '"DynaPuff Variable", sans-serif', SERIF = '"EB Garamond", Georgia, serif', PLAIN = 'system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif'
 const made = new Map<string, THREE.CanvasTexture>()
 export function drawn(key: string, w: number, h: number, draw: Draw) {
   let t = made.get(key); if (t) return t

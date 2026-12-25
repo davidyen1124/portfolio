@@ -19,6 +19,30 @@
 "After work I make... this stuff.",
 4
 ],
+"b_dog": [
+"We have an office dog!",
+5
+],
+"b_equity": [
+"There's equity! Probably!",
+4
+],
+"b_fit": [
+"You're a PERFECT fit!",
+4
+],
+"b_follow": [
+"Just following up on my follow-up!",
+2
+],
+"b_hats": [
+"You'd wear SO many hats!",
+6
+],
+"b_invite": [
+"I sent you an invite! For right now!",
+6
+],
 "b_minute": [
 "Do you have a minute?",
 3
@@ -26,6 +50,22 @@
 "b_ohno": [
 "Oh no! Banana!",
 2
+],
+"b_options": [
+"Coffee? Tea? Stock options?",
+4
+],
+"b_pace": [
+"Fast-paced environment!",
+2
+],
+"b_pipeline": [
+"You're in my pipeline now!",
+5
+],
+"b_remote": [
+"It's fully remote! In our office!",
+3
 ],
 "b_reply": [
 "I'm just bumping this to the top of your inbox!",
@@ -39,9 +79,17 @@
 "Competitive salary!",
 5
 ],
+"b_starter": [
+"Look at him go! A self-starter!",
+5
+],
 "b_sync": [
 "Quick sync?",
 2
+],
+"b_unicorn": [
+"Are you a unicorn?",
+3
 ],
 "back": [
 "It goes backwards. That's how... rezzumays work!",
@@ -79,28 +127,40 @@
 "I moved it to Express! Get it? Express?",
 4
 ],
+"f_bar": [
+"Mini bar PANIC! Don't touch anything!",
+8
+],
 "f_cake": [
-"Happy birthday. ... Sorry.",
-3
+"Slice of Life Crisis! Happy birthday!",
+8
+],
+"f_egg": [
+"Santa Egg City! Too many eggs!",
+7
+],
+"f_flop": [
+"Flop Fight! Two people. One seat.",
+4
 ],
 "f_momo": [
-"You're my cat. Be bad.",
-5
+"Moe-moe Sim! You're my cat. Be bad.",
+8
 ],
 "f_mrt": [
 "Taipei Metro! No eating!",
 2
 ],
 "f_pig": [
-"He's making breakfast. Don't tell him.",
-5
+"Blue Ribbon Pig! He cooks breakfast!",
+9
 ],
 "f_rave": [
-"Same cat. Night shift.",
-2
+"Moh-moh Rave! Same cat! Night shift!",
+9
 ],
 "f_rice": [
-"Rice balls! They got out!",
+"Rice Ball Riot! They got out!",
 5
 ],
 "fifteen": [
@@ -110,6 +170,10 @@
 "g_food": [
 "First prize! And I was hungry!",
 2
+],
+"home": [
+"My noodles! I forgot my noodles!",
+3
 ],
 "hour": [
 "This used to take sixty minutes.",
@@ -190,6 +254,10 @@
 "search": [
 "One search box. ALL the results!",
 4
+],
+"side": [
+"Oh my gosh! He has SIDE PROJECTS!",
+3
 ],
 "sign": [
 "Sign here, please.",

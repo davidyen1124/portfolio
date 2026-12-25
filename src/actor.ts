@@ -34,7 +34,7 @@ export class Actor {
   body = new Matrix4(); head = new Matrix4(); headAt = V(); mouthAt = V()
   private f: Face = [...FACES.calm] as Face; private want: FaceName = 'calm'; private base: FaceName = 'calm'; private faceT = 0; private blink = rand(1, 4); private blinkV = 0
   t = rand(20); ph = rand(1); private sq = new Spring(1, 210, 12); private hy = new Spring(0, 110, 13); private hx = new Spring(0, 110, 13); private hz = new Spring(0, 80, 9); private ear = new Spring(0, 130, 7); private op = new Spring(0, 260, 18); private lean = new Spring(0, 90, 11); private lz = new Spring(0, 90, 9)
-  private hand = [V(), V()]; private foot = [V(), V()]; private fp = [0, 0]; private tail = [V(), V(), V()]; private nk = V(); private nv = V(); private talkT = 0; private sac = [0, 0]; private sacT = 0; private fresh = true; private eyeP = [0, 0, 0, 0]; private pv = 0
+  private hand = [V(), V()]; private foot = [V(), V()]; private fp = [0, 0]; private tail = [V(), V(), V()]; private nk = V(); private nv = V(); private talkT = 0; private sac = [0, 0]; private sacT = 0; private fresh = true; /** Upside down, back up, out of a somersault: he turns, he doesn't flip from one picture to the next. */ private turn = 0; private hung = false; private spun = false; private q0 = new Quaternion(); private qh = new Quaternion(); private pvt = -1; private eyeP = [0, 0, 0, 0]; private pv = 0
   constructor(public kind: string) { this.def = DEFS[kind] }
   face(n: FaceName, secs = 1.2) { this.want = n; this.faceT = secs }
   mood(n: FaceName) { this.base = n }
@@ -42,7 +42,7 @@ export class Actor {
   thump(v: number) { this.sq.v -= v }
   flash(hex: string, k = 0.7) { this.flashC.copy(rgb(hex)); this.flashK = k }
   /** Everything jumps to where it belongs (after a teleport). */
-  settle() { this.fresh = true }
+  settle() { this.fresh = true; for (const v of [...this.hand, ...this.foot, ...this.tail]) v.set(this.x, this.y, this.z); for (const s of [this.hx, this.hy, this.hz, this.lean, this.lz, this.ear]) s.set(0); this.sq.set(1); this.flatS.set(this.flat); this.eyeP = [0, 0, 0, 0] }
   get long() { return !!this.def.neck }
 
   update(dt: number) {
@@ -57,12 +57,14 @@ export class Actor {
     const sq = clamp(this.sq.to(1 + breathe + stretch + (this.mode === 'dance' ? 0.06 * sin(t * 15.7) : 0) + (run ? 0.035 * two * go : 0), dt), 0.45, 1.6), fl = max(0.12, this.flatS.to(this.flat, dt)), sy = sq * fl, sx = min(1.75, 1 / sqrt(sy))
     const lean = this.mode === 'run' ? (this.long ? 0.1 : 0.3) * fast + this.panic * 0.12 : this.mode === 'air' ? (this.long ? 0.1 : 0.42) - clamp(this.vy * 0.02, -0.3, 0.3) : this.mode === 'slide' ? -0.95 : 0
     this.lean.to(lean + this.bow + this.pitch, dt); this.lz.to(this.roll + (run ? 0.05 * sin(this.ph * 2 * PI) * go : 0) + (this.mode === 'dance' ? 0.14 * sin(t * 7.85) : 0), dt)
-    const pv = this.mode === 'tumble' || this.mode === 'swing' || this.spin ? o.height * 0.42 : this.mode === 'slide' ? 0.1 : o.leg[1]
+    const hang = this.mode === 'swing', spins = !!this.spin; if (hang !== this.hung || (this.spun && !spins)) this.turn = 0.2; this.hung = hang; this.spun = spins; this.turn = this.fresh ? 0 : max(0, this.turn - dt)
+    const pw = this.mode === 'tumble' || hang || spins ? o.height * 0.42 : this.mode === 'slide' ? 0.1 : o.leg[1], pv = (this.pvt = this.turn > 0 && this.pvt >= 0 ? damp(this.pvt, pw, 22, dt) : pw)
     D.set(this.dir * cos(this.slope), sin(this.slope), 0); G.set(-sin(this.slope) * this.dir, cos(this.slope), 0)
     if (this.mode === 'swing' && this.hook) { // hanging by the tail: upside down, the tail's root points at the hook
       a.set(this.hook.x - this.x, this.hook.y - this.y, 0).normalize(); const sw = atan2(-a.x, a.y)
       q1.setFromAxisAngle(V(0, 0, 1), sw + PI * 0.93); q2.setFromAxisAngle(UP, -this.yaw + 0.3); q1.multiply(q2)
     } else { q1.setFromEuler(e1.set(this.lean.x, this.yaw, 0, 'YXZ')); q2.setFromAxisAngle(V(0, 0, 1), this.lz.x + (this.mode === 'slide' ? 0.15 : 0)); q1.multiply(q2); if (this.spin) { q2.setFromAxisAngle(V(0, 0, 1), this.spin); q1.premultiply(q2) } }
+    if (this.turn > 0) q1.copy(this.q0.slerp(q1, 1 - exp(-22 * dt))); else this.q0.copy(q1)
     const lift = this.mode === 'slide' ? 0.03 * s : bob
     this.body.compose(a.set(this.x, this.y + (this.mode === 'sit' ? 0 : pv * s * (this.mode === 'slide' ? 1 : fl)) + lift, this.z), q1, b.set(sx * s, sy * s, sx * s)).multiply(m1.makeTranslation(0, this.mode === 'sit' ? -o.leg[1] : -pv, 0))
     F.set(0, 0, 1).applyQuaternion(q1); const fwd = P[0].copy(F).clone(); S.set(1, 0, 0).applyQuaternion(q1); const side = S.clone()
@@ -78,8 +80,8 @@ export class Actor {
       c.set(nh[0], nh[1], nh[2]).applyMatrix4(this.body); c.addScaledVector(D, bobf + 0.12 * s * fast + rx); if (this.look && this.bow === 0) { d.copy(this.look).sub(c); const l = d.length(); c.addScaledVector(d, min(this.reachOut, l * 0.8) / max(l, 0.01)) }
       if (this.fresh) { this.nk.copy(c); this.nv.set(0, 0, 0) }
       const n = max(1, Math.ceil(dt / 0.01)), h = dt / n; for (let i = 0; i < n; i++) { this.nv.x += ((c.x - this.nk.x) * 170 - (this.nv.x - this.dir * this.speed) * 11) * h; this.nv.y += ((c.y - this.nk.y) * 150 - (this.nv.y - this.vy) * 9) * h; this.nv.z += ((c.z - this.nk.z) * 150 - this.nv.z * 10) * h; this.nk.addScaledVector(this.nv, h) }
-      d.copy(this.nk).sub(a); const l = d.length(), lim = L0 * 1.35 + this.reachOut; if (l > lim) { this.nk.copy(a).addScaledVector(d, lim / l); this.nv.multiplyScalar(0.7) } if (this.nk.distanceToSquared(c) > 9) { this.nk.copy(c); this.nv.set(0, 0, 0) }
-      q1.setFromEuler(e1.set(this.hx.x + this.lean.x * 0.8, this.yaw * 0.78 + this.hy.x, 0, 'YXZ')); if (this.spin) { q2.setFromAxisAngle(V(0, 0, 1), this.spin); q1.premultiply(q2) } q1.multiply(q2.setFromAxisAngle(V(0, 0, 1), this.hz.x + clamp((this.nk.x - c.x) * 0.5, -0.5, 0.5)))
+      d.copy(this.nk).sub(a); const l = d.length(), lim = L0 * 1.35 + this.reachOut; if (l > lim) { this.nk.copy(a).addScaledVector(d, lim / l); this.nv.multiplyScalar(0.7) } if (this.nk.distanceToSquared(c) > 9) { this.nk.copy(c); this.nv.set(0, 0, 0) } if (this.mode === 'tumble') this.nk.y = max(this.nk.y, this.floorY + 0.5 * s)
+      q1.setFromEuler(e1.set(this.hx.x + this.lean.x * 0.8, this.yaw * 0.78 + this.hy.x, 0, 'YXZ')); if (this.spin) { q2.setFromAxisAngle(V(0, 0, 1), this.spin); q1.premultiply(q2) } q1.multiply(q2.setFromAxisAngle(V(0, 0, 1), this.hz.x + clamp((this.nk.x - c.x) * 0.5, -0.5, 0.5))); if (this.turn > 0) q1.copy(this.qh.slerp(q1, 1 - exp(-22 * dt))); else this.qh.copy(q1)
       this.head.compose(this.nk, q1, b.set(s * lerp(1, sx, 0.4), s * lerp(1, sy, 0.6), s * lerp(1, sx, 0.4)))
     } else this.head.copy(this.body).multiply(m1.compose(a.set(hp[0], hp[1], hp[2]), q1.setFromEuler(e1.set(this.hx.x, this.hy.x * 0.85, this.hz.x, 'YXZ')), b.set(1, 1, 1)))
     this.headAt.set(0, eyeH - hp[1], o.eyes[0][2] - hp[2]).applyMatrix4(this.head); this.mouthAt.set(o.mouthAt[0] - hp[0], o.mouthAt[1] - hp[1], o.mouthAt[2] - hp[2]).applyMatrix4(this.head)
@@ -94,22 +96,22 @@ export class Actor {
     // ── hands and feet (in the world, so they stay where they step)
     const air = this.mode === 'air' || this.mode === 'tumble', hk = 1 - exp(-(this.fresh ? 1e4 : 24) * dt), fk = 1 - exp(-(this.fresh ? 1e4 : this.mode === 'run' ? 60 : 16) * dt), shf = this.fresh ? 0 : dt
     for (let i = 0; i < 2; i++) {
-      const w = i ? -1 : 1, H1 = this.hand[i], F1 = this.foot[i]; H1.x += this.dir * this.speed * shf; H1.y += this.vy * shf; F1.x += this.dir * this.speed * shf; F1.y += this.vy * shf
+      const w = i ? -1 : 1, H1 = this.hand[i], F1 = this.foot[i]; H1.x += (this.dir * this.speed + this.drift) * shf; H1.y += this.vy * shf; F1.x += (this.dir * this.speed + this.drift) * shf; F1.y += this.vy * shf
       // hands
       a.set(o.arm[0] * w, o.arm[1], o.arm[2]).applyMatrix4(this.body); const A = o.reach * s, want = this.hands[i], p = this.ph * 2 * PI + i * PI
       if (want) { b.copy(want); const l = b.distanceTo(a), lim = A * 1.7; if (l > lim) b.sub(a).multiplyScalar(lim / l).add(a) }
       else if (this.hold === 'both') b.set(o.eyes[0][0] * 0.62 * w, o.holdY + 0.1, 0.27).applyMatrix4(this.body)
       else if (this.mode === 'tumble') b.copy(a).add(c.set(w * 0.6 * A * sin(t * 9 + i), 0.7 * A * cos(t * 11 + i * 2), 0.3 * A))
-      else if (this.mode === 'swing') b.copy(a).addScaledVector(D, w * 0.5 * A).add(c.set(0, -0.75 * A, 0.25 * A * w))
-      else if (this.mode === 'slide') b.copy(a).addScaledVector(D, -0.55 * A).add(c.set(0, 0.75 * A, w * 0.15 * A))
+      else if (this.mode === 'swing') b.copy(a).addScaledVector(D, (side.dot(D) < 0 ? -w : w) * 0.96 * A).add(c.set(0, (0.3 + 0.12 * sin(t * 7 + i * 2)) * A, 0.3 * A)) // both out to the sides: upside down, his face is where his arms would hang
+      else if (this.mode === 'slide') b.copy(a).addScaledVector(D, (i ? 0.72 : 0.86) * A).add(c.set(0, (i ? 0.2 : 0.46) * A, (i ? 0.5 : -0.2) * A)) // both out in front: lying back, his face is where his shoulders are
       else if (this.mode === 'dance') b.copy(a).addScaledVector(side, w * 0.55 * A).add(c.set(0, (sin(t * 7.85 + i * PI) > 0 ? 0.85 : 0.1) * A, 0.1 * A))
       else if (this.mode === 'sit') b.copy(a).addScaledVector(fwd, 0.55 * A).addScaledVector(side, w * 0.12 * A).add(c.set(0, -0.5 * A, 0))
-      else if (air) { if (this.long) b.copy(a).addScaledVector(side, w * 0.55 * A).add(c.set(0, 0.55 * A * sin(t * 30 + i * 0.4), 0)); else b.copy(a).addScaledVector(D, (i ? 0.92 : 0.8) * A).add(c.set(0, (0.32 + 0.1 * sin(t * 15 + i * 2)) * A, w * 0.42 * A)) }
+      else if (air) { if (this.long) b.copy(a).addScaledVector(side, w * 0.55 * A).add(c.set(0, 0.55 * A * sin(t * 30 + i * 0.4), 0)); else b.copy(a).addScaledVector(D, (i ? -0.86 : 0.98) * A).add(c.set(0, ((i ? -0.12 : 0.2) + 0.1 * sin(t * 15 + i * 2)) * A, (i ? 0.42 : -0.1) * A)) } // one forward, one back: neither is behind his big head
       else if (this.mode === 'run') {
-        const st = sin(p); if (this.long) { if (i === 1 && this.hold) b.copy(a).addScaledVector(D, 0.82 * A).add(c.set(0, (0.42 + 0.14 * sin(t * 8 + H)) * A, 0.16 * A)); else b.copy(a).addScaledVector(D, (0.2 - 0.3 * st) * A).addScaledVector(side, w * 0.3 * A).add(c.set(0, (-0.42 + this.flap * sin(t * 26 + i) * 0.7) * A, 0)) }
+        const st = sin(p); if (this.long) { if (i === 1 && this.hold) b.copy(a).addScaledVector(D, 0.94 * A).add(c.set(0, (0.04 - 0.5 * clamp(this.bow) + 0.12 * sin(t * 8 + H)) * A, 0.3 * A)); else b.copy(a).addScaledVector(D, (0.2 - 0.3 * st) * A).addScaledVector(side, w * 0.3 * A).add(c.set(0, (-0.42 + this.flap * sin(t * 26 + i) * 0.7) * A, 0)) }
         else { b.copy(a).addScaledVector(D, (0.1 - 0.72 * st) * A).add(c.set(0, (-0.5 + 0.32 * abs(st)) * A, w * 0.2 * A)); if (this.panic > 0) { c.copy(a).addScaledVector(D, 0.88 * A); c.y += (0.3 + 0.22 * sin(t * 19 + i * 2.4)) * A; c.z += w * 0.3 * A; b.lerp(c, clamp(this.panic)) } }
       } else b.copy(a).addScaledVector(side, w * 0.26 * A).addScaledVector(fwd, 0.16 * A).add(c.set(0, (-0.78 + 0.03 * sin(t * 2 + i)) * A * lerp(1, sy, 0.6), 0))
-      if (fl < 0.8) b.y = lerp(this.y + 0.08, b.y, fl); H1.lerp(b, this.hands[i] ? 1 - exp(-34 * dt) : hk)
+      if (fl < 0.8) b.y = lerp(this.y + 0.08, b.y, fl); H1.lerp(b, this.hands[i] ? 1 - exp(-34 * dt) : hk); { const lim = A * (want ? 1.7 : 1.18), l = H1.distanceTo(a); if (l > lim) H1.sub(a).multiplyScalar(lim / l).add(a) } // an arm is an arm, not a rubber band
       // feet
       const hipZ = o.leg[0] * w * s * sx; let pit = 0
       if (this.mode === 'run') {
@@ -122,20 +124,28 @@ export class Actor {
       else if (this.mode === 'swing') { b.set(o.leg[0] * w, o.leg[1], 0).applyMatrix4(this.body).add(c.set(0.12 * w, 0.3 * leg, 0.12 * w)); b.addScaledVector(D, -0.5 * leg); pit = 0.8 }
       else if (air) { b.set(o.leg[0] * w, o.leg[1], o.leg[2]).applyMatrix4(this.body); if (this.mode === 'tumble') b.add(c.set(0.7 * leg * sin(t * 10 + i * 2.6), -0.6 * leg + 0.3 * leg * cos(t * 12 + i), 0.2 * leg * w)); else { const fr = i ? 1 : -1; b.addScaledVector(D, fr * leg * 0.78 + (this.long ? 0.25 * leg * sin(t * 22 + i * PI) : 0)); b.y -= leg * (fr > 0 ? 0.42 : 0.5) - clamp(-this.vy * 0.02, -0.15, 0.2) * leg; pit = fr > 0 ? -0.5 : 1.2 } }
       else { const dn = this.mode === 'dance' ? max(0, sin(t * 15.7 + i * PI)) * 0.12 * leg : 0; b.set(o.leg[0] * w * (this.mode === 'dance' ? 1.35 : 1.1), 0, o.leg[2]).applyQuaternion(q2.setFromAxisAngle(UP, this.yaw)).multiplyScalar(s); b.x += this.x; b.y = this.y + dn; b.z += this.z }
-      if (fl < 0.8 && !air) b.y = lerp(this.y + 0.02, b.y, fl); F1.lerp(b, fk); this.fp[i] = damp(this.fp[i], pit, 26, dt)
+      if (fl < 0.8 && !air) b.y = lerp(this.y + 0.02, b.y, fl); F1.lerp(b, fk); if (this.mode !== 'run' && this.mode !== 'sit') { a.set(o.leg[0] * w, o.leg[1], o.leg[2]).applyMatrix4(this.body); const lim = leg * 1.3, l = F1.distanceTo(a); if (l > lim) F1.sub(a).multiplyScalar(lim / l).add(a) } this.fp[i] = damp(this.fp[i], pit, 26, dt); if (fl < 0.6) { const lid = this.y + 0.04 + H * fl; H1.y = min(H1.y, lid); F1.y = min(F1.y, lid) }
     }
     // ── tail
     if (o.tail) {
       a.set(o.tail[0], o.tail[1], o.tail[2]).applyMatrix4(this.body); const L1 = o.tailLen! * s, wag = sin(t * 5.2) * 0.07 * L1
-      if (this.mode === 'swing' && this.hook) { this.tail[2].copy(this.hook); this.tail[1].copy(this.hook).lerp(a, 0.35).add(c.set(0.05, 0, 0.05)); this.tail[0].copy(a).lerp(this.hook, 0.3) }
+      if (hang && this.hook) { const k = 1 - exp(-(this.turn > 0 ? 75 : 1e4) * dt); this.tail[2].lerp(this.hook, k); this.tail[1].lerp(b.copy(this.hook).lerp(a, 0.35).add(c.set(0.05, 0, 0.05)), k); this.tail[0].lerp(b.copy(a).lerp(this.hook, 0.3), k) }
+      else if (this.mode === 'slide') { // along the ground behind him, not across his face
+        for (let i = 0; i < 3; i++) { b.copy(a).addScaledVector(D, -[0.36, 0.76, 0.98][i] * L1); b.y = this.y + [0.05, 0.05, 0.2][i] * L1 + (i === 2 ? wag : 0); b.z = this.z - 0.3 * s; const q = this.tail[i]; q.x += this.dir * this.speed * shf; q.lerp(b, 1 - exp(-(this.fresh ? 1e4 : 24) * dt)) }
+      }
       else {
-        const back = run || air ? 1 : 0.35, up = this.mode === 'slide' ? 0.55 : 0.28 + 0.06 * two; b.copy(a).addScaledVector(D, -back * 0.42 * L1).addScaledVector(fwd, -(1 - back) * 0.4 * L1).add(c.set(0, (0.06 - this.vy * 0.02) * L1, 0.04))
+        const back = run || air ? 1 : 0.35, up = 0.28 + 0.06 * two; b.copy(a).addScaledVector(D, -back * 0.42 * L1).addScaledVector(fwd, -(1 - back) * 0.4 * L1).add(c.set(0, (0.06 - this.vy * 0.02) * L1, 0.04))
         c.copy(a).addScaledVector(D, -back * 0.72 * L1).addScaledVector(fwd, -(1 - back) * 0.62 * L1); c.y += (up - this.vy * 0.045) * L1 + wag * 0.6; d.copy(a).addScaledVector(D, -back * 0.88 * L1).addScaledVector(fwd, -(1 - back) * 0.4 * L1); d.y += (up + 0.36 - this.vy * 0.06) * L1 + wag * 1.6; d.z += wag; const T3 = [b, c, d]
-        for (let i = 0; i < 3; i++) { const q = this.tail[i]; q.x += this.dir * this.speed * shf; q.y += this.vy * shf * 0.7; q.lerp(T3[i], 1 - exp(-(this.fresh ? 1e4 : [26, 15, 10][i]) * dt)) }
+        for (let i = 0; i < 3; i++) { const q = this.tail[i]; q.x += (this.dir * this.speed + this.drift * 0.85) * shf; q.y += this.vy * shf * 0.7; q.lerp(T3[i], 1 - exp(-(this.fresh ? 1e4 : [26, 15, 10][i]) * dt)) }
       }
     }
+    if (fl < 0.6) for (const q of this.tail) q.y = min(q.y, this.y + 0.04 + H * fl * 0.6)
     this.fresh = false; this.pv = sy
   }
+  /** How fast something carries him along x, on top of his own running. Without it hands and feet lag behind. */
+  drift = 0
+  /** Head over heels: nothing of him goes below this. */
+  floorY = -1e9
   /** How far from the camera the face may turn (radians). */
   cheat = 0.82; private toCam = 0
   /** How far the neck stretches towards what it looks at (metres). */
@@ -164,11 +174,11 @@ export class Actor {
       const w = i ? -1 : 1, X = P[0].set(o.arm[0] * w, o.arm[1], o.arm[2]).applyMatrix4(body), Y = P[3].copy(this.hand[i]), A = o.reach * s, len = X.distanceTo(Y), sag = max(0.03 * s, (A * 1.02 - len) * 0.62)
       S.set(1, 0, 0).transformDirection(body); P[1].copy(X).lerp(Y, 0.34).addScaledVector(S, w * sag * 0.75); P[1].y -= sag * 0.55; P[2].copy(X).lerp(Y, 0.72).addScaledVector(S, w * sag * 0.5); P[2].y -= sag * 0.5; h.noodle(r, N.armL + i, P, fat, fat)
       a.copy(Y).sub(P[2]); if (a.lengthSq() < 1e-5) a.set(0, -1, 0); G.set(0.25 * w, 0.2, 1); const hs = s * 1.0; frame(m1, Y, a, G, hs); if (i) m1.scale(b.set(1, 1, 1)); h.bone(r, B.handL + i, m1)
-      if ((this.hold === 'R' && i === 1) || (this.hold === 'L' && !i)) { a.copy(P[3]).sub(P[2]).normalize(); b.set(0, 1, 0).addScaledVector(a, 0.4); G.set(0.1, 0, 1); h.bone(r, B.held, frame(m3, Y, b, G, s * 1.25)) }
+      if ((this.hold === 'R' && i === 1) || (this.hold === 'L' && !i)) { a.copy(P[3]).sub(P[2]).normalize(); b.set(0, 1, 0).addScaledVector(a, 0.4).normalize(); G.set(0.1, 0, 1); const low = this.long ? 0.085 * s : 0 /* a card is held by its lower edge */; h.bone(r, B.held, frame(m3, a.copy(Y).addScaledVector(b, -low), b, G, s * 1.25)) }
       // legs
       const HP = P[0].set(o.leg[0] * w, o.leg[1], o.leg[2]).applyMatrix4(body), FT = P[3].copy(this.foot[i]), fs = s; FT.y += 0.05 * s; const L1 = o.leg[1] * s, slack = max(0, L1 * 1.02 - HP.distanceTo(FT)), kn = this.long ? -(0.1 * L1 + slack * 0.55) : 0.08 * L1 + slack * 0.75, tr = this.mode === 'sit' ? 0 : 1
       P[1].copy(HP).lerp(FT, 0.36); P[2].copy(HP).lerp(FT, 0.72); D.set(this.dir, 0, 0); if (this.long) { P[1].addScaledVector(D, -kn * 0.45 * tr); P[2].addScaledVector(D, kn * tr); P[2].y += slack * 0.2 } else { P[1].addScaledVector(D, kn * tr); P[2].addScaledVector(D, kn * 0.4 * tr) } if (this.mode === 'sit') { P[1].y += 0.12 * L1 } h.noodle(r, N.legL + i, P, fat, fat)
-      const yaw = this.mode === 'run' || this.mode === 'air' || this.mode === 'slide' ? lerp(this.yaw, this.dir * PI / 2, 0.55) : this.yaw; q1.setFromEuler(e1.set(this.fp[i], yaw + w * 0.12, 0, 'YXZ')); if (this.slope && this.mode === 'run') q1.premultiply(q2.setFromAxisAngle(V(0, 0, 1), this.slope)); if (this.mode === 'swing') q1.multiply(q2.setFromAxisAngle(V(1, 0, 0), 2.4)); a.copy(this.foot[i]); h.bone(r, B.footL + i, m1.compose(a, q1, b.set(fs, fs, fs)))
+      const yaw = this.mode === 'run' || this.mode === 'air' || this.mode === 'slide' ? lerp(this.yaw, this.dir * PI / 2, 0.55) : this.yaw; q1.setFromEuler(e1.set(this.fp[i], yaw + w * 0.12, 0, 'YXZ')); if (this.slope && this.mode === 'run') q1.premultiply(q2.setFromAxisAngle(V(0, 0, 1), this.slope)); if (this.mode === 'swing') q1.multiply(q2.setFromAxisAngle(V(1, 0, 0), 2.4)); a.copy(this.foot[i]); if (this.mode === 'run') a.y += max(0, sin(this.fp[i])) * (this.long ? 0.2 : 0.1) * s /* he pushes off with the toes: they stay above the floor */; h.bone(r, B.footL + i, m1.compose(a, q1, b.set(fs, fs, fs)))
     }
     if (this.hold === 'both') { a.set(0, o.holdY, 0.31).applyMatrix4(body); h.bone(r, B.held, m2.copy(body).setPosition(a)) }
     if (o.tail) { P[0].set(o.tail[0], o.tail[1], o.tail[2]).applyMatrix4(body); P[1].copy(this.tail[0]); P[2].copy(this.tail[1]); P[3].copy(this.tail[2]); h.noodle(r, N.back, P, s, s) }

@@ -14,6 +14,8 @@ export async function initPhysics() {
   glue.__wbg_set_wasm(instance.exports); W = new RAPIER.World({ x: 0, y: -30, z: 0 }); W.timestep = 1 / 60
   ground = W.createRigidBody(RAPIER.RigidBodyDesc.fixed()); W.createCollider(RAPIER.ColliderDesc.cuboid(4000, 1, 30).setTranslation(0, -1, 0).setFriction(0.8), ground)
   for (let i = 0; i < 9; i++) { const b = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0)); W.createCollider(RAPIER.ColliderDesc.capsule(i ? 0.6 : 0.34, i ? 0.4 : 0.32).setTranslation(0, i ? 1 : 0.68, 0).setCollisionGroups(KICK).setRestitution(0.4), b); feet.push({ b, x: 0 }) }
+  // the browser finishes building it when it is used for the first time (40 ms): that happens now, with two boxes that fall on each other, and not when the first one is kicked
+  const two = [0.4, 1.3].map((y) => { const b = W!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0.2, y, 0)); W!.createCollider(RAPIER.ColliderDesc.cuboid(0.4, 0.4, 0.4).setCollisionGroups(LOOSE), b); return b }); feet[0].b.setNextKinematicTranslation({ x: 0, y: 0, z: 0 }); for (let i = 0; i < 40; i++) W.step(); two.forEach((b) => W!.removeRigidBody(b)); feet[0].b.setTranslation({ x: 0, y: -60, z: 0 }, false)
 }
 export class Loose {
   b: RAPIER.RigidBody; private c: RAPIER.Collider; private from: number; private v = 0; hit?: (v: number) => void; dead = false

@@ -23,7 +23,9 @@ the place.
 | ![Sparks Lab](.github/sparks.jpg) | ![The end of the page](.github/edge.jpg) |
 | **Sparks Lab.** 150,000 installs, downhill. | **Before 2012.** The page just ends. |
 
-Then ten wagons drive across my desk with the things I make after work, and then the noodles are cold.
+Then I jump off the page and onto my desk, past ten wagons with the things I make after work, and then the noodles are cold.
+
+![After hours](.github/after.jpg)
 
 | | Desk | Phone |
 |---|---|---|

@@ -17,7 +17,7 @@ const wall = (k: string, a: string, b: string, what: 'shelf' | 'plain' | 'window
 })
 const page = () => drawn('browser', 1024, 640, (c, w, h) => { c.fillStyle = '#f7f8fb'; c.fillRect(0, 0, w, h); c.fillStyle = '#e3e6ee'; c.fillRect(0, 0, w, 66); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(190, 14, 640, 38, 19); c.fill(); c.fillStyle = '#6b7386'; c.font = `500 24px ${PLAIN}`; c.textAlign = 'left'; c.fillText('somebody-elses-app.com', 216, 34); c.fillStyle = '#232a3d'; c.font = `800 50px ${PLAIN}`; c.fillText('Your app', 44, 116); c.fillStyle = '#c9cfdd'; for (let i = 0; i < 9; i++) c.fillRect(44, 176 + i * 48, i % 3 === 2 ? 110 : 170, 16); for (let i = 0; i < 6; i++) c.fillRect(818, 176 + i * 72, 160, 44) })
 export class Zoom extends Level {
-  len = 160; ground = null; floor = 'stone' as const; depth = -6
+  len = 160; ground = null; floor = 'stone' as const; depth = -3
   /** A box with somebody in it: its upper edge is a step. */
   private call(x: number, top: number, name: string, back: THREE.Texture, kind?: string, o: { scale?: number; z?: number; y?: number; line?: string; face?: string; flip?: boolean } = {}) {
     const b = this.floaty(this.block('box', x + 1.7, top - 2.1, 0, { top: 2.1, wall: false, inset: 0, floor: 'metal' })); this.face(b.o, 'print_back', back, 0.95); for (const m of faces(b.o, 'print_back')) m.position.z += 0.24; this.face(b.o, 'print_name', plate(name))
@@ -25,7 +25,7 @@ export class Zoom extends Level {
     return { ...b, a: null }
   }
   make() {
-    const roof = (n: 'roof_a' | 'roof_b' | 'roof_c', x: number, y: number) => { const w = this.world.size(n).size[0]; this.put(n, x + w / 2, y); this.plat(x, w, y); return x + w }
+    const roof = (n: 'roof_a' | 'roof_b' | 'roof_c', x: number, y: number) => { const w = this.world.size(n).size[0]; this.put(n, x + w / 2, y); this.plat(x, w, y, 'stone', { solid: true }); return x + w }
     roof('roof_a', 0, 0); this.at(5.5, () => this.go.hint('jump', 'jump')); this.at(13.4, () => this.go.hint('')); roof('roof_b', 13, 0); this.page(18.3, 0.75, 'meeting')
     // ——— the meeting
     this.call(23, 0.7, 'Gary', wall('a', '#e7b75e', '#b9743c', 'shelf'), 'goat', { scale: 1.05, y: 0.12, line: 'mute', face: 'shout' })
@@ -42,7 +42,7 @@ export class Zoom extends Level {
     const drops = steps.map(([n, x, y], i) => { const b = this.block(n, x, y, 0, { wall: false, inset: -0.15, floor: 'metal' }); b.o.position.y = y + 14; b.p.live = false; b.o.visible = false; let v = 0, on = false, s = 0; b.p.on = () => { this.go.sfx('button', { r: 1 + i * 0.12 }); s = -0.25 }; this.tick((dt, t) => { if (!on) return; if (b.o.position.y > y && !b.p.live) { v -= 40 * dt; b.o.position.y += v * dt; b.o.rotation.x += dt * 5; if (b.o.position.y <= y) { b.p.live = true; b.o.rotation.x = 0; s = -0.5; this.go.sfx('clunk', { r: 1.2, x: b.o.position.x }); this.go.shake(0.25) } } else { s = damp(s, 0, 9, dt); b.o.position.y = y + s + 0.05 * sin(t * 2 + i) } }); return () => { on = true; b.o.visible = true } })
     this.buttons = () => drops.forEach((d, i) => this.after(0.12 + i * 0.22, d)); this.at(49.5, () => this.buttons())
     // ——— mute them all
-    roof('roof_b', 61.5, 1.7); { const m = this.block('mute', 66.2, 1.7, 0, { wall: false, inset: 0.1, floor: 'metal' }), cap = m.o.getObjectByName('cap'), y = cap?.position.y ?? 0; let s = 0; m.p.bounce = 15; m.p.on = () => { s = 1; this.go.sfx('button'); this.go.sfx('mute'); this.quiet() }; this.tick((dt) => { s = damp(s, 0, 5, dt); if (cap) cap.position.y = y - 0.22 * s }) }
+    roof('roof_b', 61.5, 1.7); { const m = this.block('mute', 66.2, 1.7, 0, { wall: false, inset: 0.1, floor: 'metal', plat: { step: true } }), cap = m.o.getObjectByName('cap'), y = cap?.position.y ?? 0; let s = 0; m.p.bounce = 15; m.p.on = () => { s = 1; this.go.sfx('button'); this.go.sfx('mute'); this.quiet() }; this.tick((dt) => { s = damp(s, 0, 5, dt); if (cap) cap.position.y = y - 0.22 * s }) }
     for (let i = 0; i < 3; i++) this.bananaArc(70 + i * 1.4, 5 + sin(i * 1.5) * 0.6, i)
     this.call(74, 2.4, 'Owen', wall('e', '#5d7f5f', '#2f4a38', 'shelf'), 'owl', { scale: 1.5, y: 0.1, line: 'hear', face: 'scared' })
     // ——— one bar of wifi
@@ -50,19 +50,19 @@ export class Zoom extends Level {
     this.crane(89, 5.1); this.crane(94.4, 5.3); this.bananas(91.8, 5.6)
     // ——— redacted
     roof('roof_b', 98.5, 1); this.page(102, 1.75, 'redacted'); roof('roof_a', 108.4, 1)
-    const bars = [[112, 1.86], [116.4, 1.86]].map(([x, y], i) => { const o = this.put('bar', x, y + 12, 0), w = this.wall(x - 1.8, 3.6, y, y + 0.62, { o }); let v = 0, st = 0; w.live = false; this.tick((dt, t) => { if (st === 1) { v -= 50 * dt; o.position.y += v * dt; if (o.position.y <= y) { o.position.y = y; v = -v * 0.25; if (v < 1.5) { st = 2 } if (!w.live) { w.live = true; this.go.sfx('barfall', { x: o.position.x }); this.go.shake(0.5) } } } else if (st === 2) o.position.y = y + 0.03 * sin(t * 2 + i) }); return () => { if (!st) st = 1 } })
-    this.black = () => bars.forEach((b, i) => this.after(0.1 + i * 0.35, b)); this.at(106, () => this.black()); this.at(108.6, () => this.go.hint('slide', 'slide')); this.at(115, () => this.go.hint(''))
+    const bars = [[112, 2.28], [116.4, 2.28]].map(([x, y], i) => { const o = this.put('bar', x, y + 12, 0), w = this.wall(x - 1.8, 3.6, y, y + 0.62, { o }); let v = 0, st = 0; w.live = false; w.dy = 0; /* measured from where it comes to rest */ this.tick((dt, t) => { if (st === 1) { v -= 50 * dt; o.position.y += v * dt; if (o.position.y <= y) { o.position.y = y; v = -v * 0.25; if (v < 1.5) { st = 2 } if (!w.live) { w.live = true; this.go.sfx('barfall', { x: o.position.x }); this.go.shake(0.5) } } } else if (st === 2) o.position.y = y + 0.03 * sin(t * 2 + i) }); return () => { if (!st) st = 1 } })
+    this.black = () => bars.forEach((b, i) => this.after(0.1 + i * 0.35, b)); this.at(103.8, () => this.black()); this.at(108.6, () => this.go.hint('slide', 'slide')); this.at(115, () => this.go.hint(''))
     roof('roof_c', 121.4, 1.6)
     // ——— people with somewhere to be
     const stop = this.call(129.6, 2.1, 'Fred', wall('f', '#d98f6a', '#9a4a3a'), 'frog', { scale: 1.5, y: 0.1, line: 'hardstop', face: 'calm' }); let gone = 0; this.tick((dt) => { if (this.go.run.x > stop.p.x1 - 0.4) gone += dt * (4 + gone * 9); stop.shift = -gone; if (gone > 3) stop.p.live = false })
     this.call(135, 2.7, 'Kevin', wall('g', '#a9a39a', '#6d675f', 'window')); this.bananas(136.8, 4.2)
-    roof('roof_a', 140.6, 1); { const b = this.block('btn_leave', 149, 1, 0, { wall: false, inset: 0, floor: 'metal' }); b.p.bounce = 13.5; b.p.on = () => { this.go.sfx('button'); this.go.sfx('boing'); this.go.bark('whee') } } roof('roof_b', 153.4, 0)
+    roof('roof_a', 140.6, 1); { const b = this.block('btn_leave', 149, 1, 0, { wall: false, inset: 0, floor: 'metal', plat: { step: true } }); b.p.bounce = 13.5; b.p.on = () => { this.go.sfx('button'); this.go.sfx('boing'); this.go.bark('whee') } } roof('roof_c', 153.7, 0); this.plat(159.6, 0.6, 0) // it ends where the page begins
     void clamp; void rand
   }
   private embed = () => {}; private buttons = () => {}; private black = () => {}
   private bananaArc(x: number, y: number, i: number) { if (i === 1) this.bananas(x, y) }
   /** A crane's hook: his tail likes it. */
-  private crane(x: number, y: number) { const p = this.world.size('hook').points?.hook ?? [0, -4.7, 0], o = this.put('hook', x, y - p[1], 0), h = this.hook(x, y, undefined, (a) => { o.rotation.z = a * 0.3 }); this.tick((dt, t) => { if (!this.go.run.grounded) return; o.rotation.z = damp(o.rotation.z, 0.03 * sin(t * 1.4 + x), 3, dt) }); return h }
+  private crane(x: number, y: number) { return this.hangs('hook', x, y, this.world.size('hook').points?.hook ?? [0, -4.7, 0], 0.2) }
   /** Beaks move, nothing comes out. */
   private quiet() { const F = this.go.flock; if (F.mute > 0) return; F.mute = 4.6; sound.muffle(true); this.after(4.2, () => { sound.muffle(false); F.mute = 0; this.go.sfx('buttonup'); this.go.say('dental', { over: true }) }) }
   leave() { sound.muffle(false) }

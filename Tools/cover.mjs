@@ -1,5 +1,5 @@
 // The link preview, the tab icon, the home-screen icon and the README's cover: photographs of the game itself. Needs `npm run dev`.
-//   node Tools/cover.mjs [icons|photo|wide|worlds [name]]     → public/favicon.ico, favicon.png, apple-touch-icon.png, public/og.jpg, .github/cover.jpg
+//   node Tools/cover.mjs [icons|photo|wide|worlds [name]]     → public/monkey.ico, monkey.png, monkey-home.png, public/og.jpg, .github/cover.jpg
 // Previews and icons are cached for weeks by everybody who has seen them: raise V in Tools/page.mjs when they change.
 import { chromium } from 'playwright'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
@@ -18,9 +18,9 @@ if (what === 'icons' || what === 'both') { // ——— his face, when he hears 
   }, o).then((d) => Buffer.from(d.split(',')[1], 'base64'))
   const tab = await face({ bg: '#3fb4e6', yaw: 0.12, face: 'shock', look: [0.5, 1.1, 4], cam: [0, 1.05, 4], at: [0.0, 1.04], fov: 12 }), home = await face({ bg: '#3fb4e6', yaw: 0.2, face: 'scream', look: [1.4, 1.1, 4], bird: true, cam: [-0.12, 1.2, 4.6], at: [-0.12, 1.2], fov: 17.5 })
   const round = (n) => Buffer.from(`<svg width="${n}" height="${n}"><rect width="${n}" height="${n}" rx="${n * 0.22}" fill="#fff"/></svg>`), cut = (buf, n) => sharp(buf).resize(n, n, { kernel: 'lanczos3' }).composite([{ input: round(n), blend: 'dest-in' }]).png().toBuffer()
-  writeFileSync('public/favicon.png', await cut(tab, 96)); await sharp(home).resize(180, 180).png().toFile('public/apple-touch-icon.png')
-  const sizes = [16, 32, 48], png = await Promise.all(sizes.map((n) => cut(tab, n))), head = Buffer.alloc(6 + 16 * 3); head.writeUInt16LE(1, 2); head.writeUInt16LE(3, 4); let at = head.length; png.forEach((q, i) => { const o = 6 + 16 * i; head[o] = head[o + 1] = sizes[i]; head.writeUInt16LE(1, o + 4); head.writeUInt16LE(32, o + 6); head.writeUInt32LE(q.length, o + 8); head.writeUInt32LE(at, o + 12); at += q.length }); writeFileSync('public/favicon.ico', Buffer.concat([head, ...png]))
-  await sharp({ create: { width: 940, height: 520, channels: 3, background: '#888' } }).composite([{ input: await sharp(tab).resize(400).toBuffer(), left: 10, top: 10 }, { input: await sharp(home).resize(400).toBuffer(), left: 420, top: 10 }, ...png.map((q, i) => ({ input: q, left: 20 + i * 70, top: 440 })), { input: 'public/favicon.png', left: 240, top: 418 }]).jpeg({ quality: 90 }).toFile('.cache/shots/icons.jpg')
+  writeFileSync('public/monkey.png', await cut(tab, 96)); await sharp(home).resize(180, 180).png().toFile('public/monkey-home.png')
+  const sizes = [16, 32, 48], png = await Promise.all(sizes.map((n) => cut(tab, n))), head = Buffer.alloc(6 + 16 * 3); head.writeUInt16LE(1, 2); head.writeUInt16LE(3, 4); let at = head.length; png.forEach((q, i) => { const o = 6 + 16 * i; head[o] = head[o + 1] = sizes[i]; head.writeUInt16LE(1, o + 4); head.writeUInt16LE(32, o + 6); head.writeUInt32LE(q.length, o + 8); head.writeUInt32LE(at, o + 12); at += q.length }); writeFileSync('public/monkey.ico', Buffer.concat([head, ...png]))
+  await sharp({ create: { width: 940, height: 520, channels: 3, background: '#888' } }).composite([{ input: await sharp(tab).resize(400).toBuffer(), left: 10, top: 10 }, { input: await sharp(home).resize(400).toBuffer(), left: 420, top: 10 }, ...png.map((q, i) => ({ input: q, left: 20 + i * 70, top: 440 })), { input: 'public/monkey.png', left: 240, top: 418 }]).jpeg({ quality: 90 }).toFile('.cache/shots/icons.jpg')
 }
 if (what === 'photo') { // ——— the photo that loads faster at Houzz: a portrait nobody asked him about
   const p = await open('Tools/cast.html', 1024, 712, 1); await p.waitForFunction(() => document.title === 'ready')
@@ -37,7 +37,7 @@ if (what === 'wide' || what === 'both' || what === 'worlds') { // ——— mome
   /** Runs from stop i until he is at x with his feet off the ground (or on it), then stops the clock. */
   async function moment(i, x, w, h, s, o = {}) {
     const p = await open('', w, h, s); await p.waitForFunction(() => document.body.dataset.state === 'title', null, { timeout: 60000 }); await p.evaluate(bot); await p.evaluate(() => window.bot())
-    await p.addStyleTag({ content: '#hud, #cap, #hint, #fact, #pads, #end { display: none !important }' + (o.css ?? '') })
+    await p.addStyleTag({ content: '#hud, #cap, #hint, #ask, #fact, #pads, #end { display: none !important }' + (o.css ?? '') })
     await p.evaluate(({ i, birds }) => { window.botOn = true; document.querySelector('#b-map').click(); document.querySelectorAll('#map li button')[i].click(); if (birds) setTimeout(() => { G.count = birds; G.flock.grow(birds, G.r.x, 0) }, 1500) }, { i, birds: o.birds })
     await p.waitForFunction(({ x, air }) => { const L = G.level(); if (!L || G.r.x - L.x0 < x || (air !== undefined && (G.r.state === 'air') !== air)) return false; G.time = 0; return true }, { x, air: o.air }, { timeout: 60000, polling: 'raf' }); if (o.after) await p.evaluate(o.after); await p.waitForTimeout(500); const b = await p.screenshot({ type: 'png' }); await p.context().close(); return b
   }
@@ -48,8 +48,8 @@ if (what === 'wide' || what === 'both' || what === 'worlds') { // ——— mome
       const at = (f) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes(f)).at(-1), { view } = await import(at('/src/gfx.ts')), { fx } = await import(at('/src/fx.ts')), r = G.r; for (const [k, v] of Object.entries({ zoom: view.zoom * 0.64, x: r.x + 0.75, y: r.y - 0.6, rise: 0.03 })) Object.defineProperty(view, k, { get: () => v, set() {} })
       r.a.face('scream', 99); r.a.blinkT = 9; G.flock.birds.forEach((b, i) => { b.x += 0.45; b.a.face(['joy', 'eager', 'happy'][i % 3], 99); b.a.blinkT = 9 }); for (const [x, y] of [[-2.6, 3.6], [0.4, 3.1], [1.7, 2.2], [-1, 2.9], [2.6, 1.2]]) fx.burst('sheet', r.x + x, r.y + y - 0.6, 1, { spread: 0.1 }); G.time = 0.04
     }
-    const og = await moment(3, +(process.argv[3] ?? 80), 1200, 630, 2, { birds: 26, css, air: true, after }); await sharp(og).resize(1200, 630).jpeg({ quality: 88, mozjpeg: true }).toFile('public/og.jpg'); await sharp(og).resize(2400, 1200, { fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toFile('.github/cover.jpg')
+    const og = await moment(3, +(process.argv[3] ?? 118), 1200, 630, 2, { birds: 26, css, air: true, after }); await sharp(og).resize(1200, 630).jpeg({ quality: 88, mozjpeg: true }).toFile('public/og.jpg'); await sharp(og).resize(2400, 1200, { fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toFile('.github/cover.jpg')
   }
-  if (what === 'worlds') for (const [name, i, x, o] of [['zoom', 0, 31, { birds: 12 }], ['typeface', 1, 103, { birds: 15 }], ['houzz', 2, 52, { birds: 19 }], ['yahoo', 3, 80, { birds: 24 }], ['chocolabs', 4, 112, { birds: 15 }], ['dcard', 5, 38, { birds: 15 }], ['sparks', 6, 96, { birds: 19 }], ['edge', 7, 44, {}]]) { if (process.argv[3] && process.argv[3] !== name) continue; await sharp(await moment(i, x, 1000, 600, 1.6, o)).resize(1200, 720).jpeg({ quality: 80, mozjpeg: true }).toFile(`.github/${name}.jpg`); console.log(name) }
+  if (what === 'worlds') for (const [name, i, x, o] of [['zoom', 0, 31, { birds: 12 }], ['typeface', 1, 103, { birds: 15 }], ['houzz', 2, 52, { birds: 19 }], ['yahoo', 3, 80, { birds: 24 }], ['chocolabs', 4, 112, { birds: 15 }], ['dcard', 5, 38, { birds: 15 }], ['sparks', 6, 96, { birds: 19 }], ['edge', 7, 44, {}], ['after', 8, 84, { birds: 15 }]]) { if (process.argv[3] && process.argv[3] !== name) continue; await sharp(await moment(i, x, 1000, 600, 1.6, o)).resize(1200, 720).jpeg({ quality: 80, mozjpeg: true }).toFile(`.github/${name}.jpg`); console.log(name) }
 }
 await b.close()

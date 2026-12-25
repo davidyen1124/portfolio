@@ -1,5 +1,5 @@
 // Everything flat: captions word by word, the fact card, the counters, the pads, the map, the sheet of paper that wipes the screen.
-import { FACTS, GOLD } from './facts'
+import { FACTS, GOLD, LINKS } from './facts'
 import type { Line } from './script'
 import { sound } from './sound'
 import { input } from './input'
@@ -15,18 +15,22 @@ sound.onLine = (l: Line | null, w) => {
   if (!l) { cap.classList.remove('on'); spans = []; shown = cur = -1; return }
   const t = l.text.split(' '); words = w; groups = split(t); spans = t.map((x) => { const s = document.createElement('span'); s.textContent = x; return s }); shown = cur = -1; cap.dataset.who = TEAM[l.who] ?? (l.who.startsWith('crowd') ? 'j' : 'l')
 }
+/** Always one line: two would lie over his legs. */
+function fit() { cap.style.fontSize = ''; const room = cap.clientWidth, need = cap.scrollWidth; if (need > room) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * room) / need + 'px' }
+addEventListener('resize', () => { if (spans.length) fit() })
 export const hud = {
   tick() {
     if (!spans.length) return
     const t = sound.clock(); let i = -1; for (let k = 0; k < words.length; k++) if (t >= words[k][0] - 0.04) i = k
     if (i === cur || i < 0) return
-    cur = i; const g = groups.findIndex(([a, b]) => i >= a && i < b); if (g !== shown && g >= 0) { shown = g; cap.replaceChildren(...spans.slice(...groups[g]).flatMap((s, k) => (k ? [' ', s] : [s]))); cap.classList.remove('on'); void cap.offsetWidth; cap.classList.add('on') }
+    cur = i; const g = groups.findIndex(([a, b]) => i >= a && i < b); if (g !== shown && g >= 0) { shown = g; cap.replaceChildren(...spans.slice(...groups[g]).flatMap((s, k) => (k ? [' ', s] : [s]))); fit(); cap.classList.remove('on'); void cap.offsetWidth; cap.classList.add('on') }
     spans.forEach((s, k) => s.classList.toggle('now', k === i))
   },
   fact(id: string, his: boolean) {
     const f = FACTS[id]; if (!f) return
-    fact.innerHTML = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = f[0]; s.textContent = f[1]; fact.append(b, s); if (!his) { const i = document.createElement('i'); i.textContent = 'Janet has this page now'; fact.append(i) }
-    fact.className = GOLD.has(id) ? 'gold' : ''; low = ((fact.offsetTop + fact.offsetHeight) * (innerWidth >= 1600 && innerHeight >= 860 ? 1.25 : 1)) / innerHeight; fact.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => fact.classList.remove('on'), 4200)
+    fact.innerHTML = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = f[0]; s.textContent = f[1]; fact.append(b, s); if (LINKS.has(id)) { const n = f[1].indexOf('. ') + 1; if (n) { const e = document.createElement('em'); e.textContent = f[1].slice(n); s.replaceChildren(f[1].slice(0, n), e) } } /* on a low screen the first sentence has to do: the picture is right behind */ if (!his) { const i = document.createElement('i'); i.textContent = 'Janet has this page now'; fact.append(i) }
+    const to = LINKS.get(id); if (to) { const a = document.createElement('a'); a.href = to; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open it'; fact.append(a) }
+    fact.className = GOLD.has(id) ? 'gold' : to ? 'link' : ''; low = ((fact.offsetTop + fact.offsetHeight) * (innerWidth >= 1600 && innerHeight >= 860 ? 1.25 : 1)) / innerHeight; fact.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => fact.classList.remove('on'), 4200)
   },
   noFact() { clearTimeout(timer); fact.classList.remove('on') },
   /** How much of the picture's height the fact card covers, from the top: 0 when there is none. */
@@ -37,7 +41,7 @@ export const hud = {
   /** What to press, the first time it matters. */
   hint(v: 'jump' | 'slide' | 'banana' | '', text = '') {
     document.querySelectorAll('[data-do].hint').forEach((b) => b.classList.remove('hint')); const h = $('#hint'); if (!v) { h.classList.remove('on'); return }
-    if (input.touch) { document.querySelector(`[data-do=${v}]`)!.classList.add('hint'); h.innerHTML = text } else h.innerHTML = `<kbd>${{ jump: 'Space', slide: '↓', banana: 'X' }[v]}</kbd> ${text}`
+    if (input.touch) { const b = document.querySelector<HTMLElement>(`[data-do=${v}]`)!; b.dataset.say = text; b.classList.add('hint'); h.classList.remove('on'); return } /* on the button itself: in the picture it would lie over him */ h.innerHTML = `<kbd>${{ jump: 'Space', slide: '↓', banana: 'X' }[v]}</kbd> ${text}`
     h.dataset.at = v; h.classList.add('on')
   },
   state(s: string) { document.body.dataset.state = s },

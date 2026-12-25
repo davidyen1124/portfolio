@@ -43,8 +43,10 @@ export function size() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(min(dpr(), Q.px)); renderer.setSize(w, h, false); view.aspect = w / h; view.tall = view.aspect < 1.15
 }
 let shk = 0
+/** How many metres high the picture is at zoom 1. view.h follows it one frame later: whoever plans a shot right after the phone was turned asks here. */
+export const base = () => view.tall ? clamp(7.5 / view.aspect, 7.5, 14) : clamp(12 / view.aspect, 6.1, 9.5)
 export function frame(dt: number, t: number) {
-  const base = view.tall ? clamp(7.5 / view.aspect, 7.5, 14) : clamp(12 / view.aspect, 6.1, 9.5); view.h = base * view.zoom; view.w = view.h * view.aspect
+  view.h = base() * view.zoom; view.w = view.h * view.aspect
   view.ground = view.tall ? lerp(0.24, 0.31, clamp((1.15 - view.aspect) / 0.5)) : 0.235
   view.ground += view.rise
   shk = damp(shk, 0, 5, dt); if (view.shake) { shk = max(shk, view.shake); view.shake = 0 }
@@ -55,14 +57,16 @@ export function frame(dt: number, t: number) {
   camera.aspect = view.aspect; camera.fov = 2 * Math.atan(view.h / 2 / EYE_Z) * 180 / Math.PI
   camera.projectionMatrix.makePerspective(-view.w / 2 * n, view.w / 2 * n, top * n, bot * n, camera.near, camera.far, camera.coordinateSystem); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   camera.rotation.z = view.roll; camera.updateMatrixWorld()
-  sun.target.position.set(view.x + 1, 1.5 + view.y, -2.5); sun.position.copy(sun.target.position).addScaledVector(key, 30); sun.target.updateMatrixWorld(); sun.updateMatrixWorld()
+  key.lerp(aim, 1 - Math.exp(-6 * dt)).normalize(); sun.target.position.set(view.x + 1, 1.5 + view.y, -2.5); sun.position.copy(sun.target.position).addScaledVector(key, 30); sun.target.updateMatrixWorld(); sun.updateMatrixWorld()
 }
 camera.matrixAutoUpdate = true
 
 // ——— the one light that throws shadows: only the drawn animals and moving pieces cast, the worlds' own shadows are baked
 export const key = new THREE.Vector3(-0.4, 0.8, 0.45).normalize()
+/** Where it is going to come from: it turns there, it doesn't jump. */
+export const aim = key.clone()
 export const sun = new THREE.DirectionalLight('#fff', 1)
-sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.2
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.012; sun.shadow.radius = 2.2
 { const c = sun.shadow.camera; c.left = -13; c.right = 13; c.top = 9; c.bottom = -9; c.near = 5; c.far = 60 }
 scene.add(sun, sun.target)
 

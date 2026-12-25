@@ -261,7 +261,8 @@ SAY = {      # other spellings to try when the voice gets a word wrong
     'p_yahoo': ["YAAAAA-HOOOO! Four and a half years of numbers.", "Yeee-HAW! Yahoo! Four and a half years of numbers.", "YA-HOOOOOO! Four and a half years of numbers!"],
     'brakes': ["BRAAAAKES!", "BRAKES!!! "], 'downhill': ["DOWNHILLLLL!", "DOWN HILL!"], 'installs': ["A hundred and fifty thousand... IN-STALLS!", "A hundred and fifty thousand INSTALLS!"],
     'phew': ["Whew! No thank you!", "Hhhhoo! No thank you!"], 'noodles': ["Finally... They're cold.", "Oh. Finally... ... they're cold."],
-    'f_cake': ["Happy birthday... ... sorry.", "Happy birthday. ... Sorry."], 'standing': ["You're standing on it.", "You're... standing on it."],
+    'f_momo': ["Moe-moe Sim! You're my cat. Be bad.", "Moh-moh Sim! You're my cat... Be bad."], 'f_rave': ["Moe-moe Rave! Same cat. Night shift.", "Moh-moh Rave! Same cat! Night shift!"], 'f_bar': ["Mini bar PANIC! Don't touch anything!"], 'side': ["He has SIDE PROJECTS!!!", "Oh my gosh! He has SIDE PROJECTS!", "He HAS... SIDE... PROJECTS!!"],
+    'standing': ["You're standing on it.", "You're... standing on it."],
     'ab': ["A? ... Or B?", "Hmm. A? Or... Bee?"], 'lcp': ["Blurry... ... blurry... ... there! Faster photos!", "Blurry? ... Blurry... THERE! Faster photos!"],
     'email': ["Your... ... email?", "Um... your... email?"], 'fifteen': ["It's only fifteen MINUTES!", "WAIT! It's only fifteen minutes!"],
     'tested': ["Tested! Tested! Tested!", "Tested. Tested. Tested."], 'pine1': ["PINEAPPLE!", "PINE-APPLE!!"], 'pine2': ["NO!! Pineapple!", "NO pineapple!"],
@@ -269,7 +270,7 @@ SAY = {      # other spellings to try when the voice gets a word wrong
     'mind': ["Do you MIND?", "Huh? ... Do you MIND?"], 'c_react': ["He does REACT!!!", "He DOES react!!", "He does... REACT!"], 'c_node': ["Node dot Jay Ess! Oh, my heart!", "Node dot J S! Oh my heart!"],
     'aah1': ["Aaaaaaaaaah!", "Noooooooooo!", "Aaaaah! Help!", "Aaaa-aaaaa-aaah!"], 'aah2': ["Waaaaaaaaah!", "Whoaaaaaaaaa!", "Aaaaah! No!", "Aaaa-aaaaa-aaah!"], 'aah3': ["No no no no no!", "Nonono no no no!"], 'hup4': ["Hyup!", "Hah!", "Hnngh!"], 'whee3': ["Whoaaaaaa!", "WHOOOOAAA!"],
 }
-QUIET = dict(odd=-19.0, f_pig=-19.0, exam=-19.0)      # whispers stay small
+QUIET = dict(odd=-19.0, exam=-19.0)      # whispers stay small
 def finish(a, dst, at=-16.0, br='72k', hp=90):
     y = resample_poly(a, 147, 80)
     from scipy.signal import butter, sosfilt
@@ -332,7 +333,7 @@ def post(i, a, W):
         n = min(len(a), int(f['fade'] * SR)); a = a.copy(); a[-n:] *= np.linspace(1, 0, n) ** 1.4
     return a, W
 POST = {
-    'odd': dict(whisper=0, mix=.08), 'f_pig': dict(whisper=0, mix=.08), 'exam': dict(whisper=0, mix=.12), 'f_momo': dict(whisper=0, mix=.45),
+    'odd': dict(whisper=0, mix=.08), 'exam': dict(whisper=0, mix=.12),
     'twosec': dict(stretch=(-1, 1.6)), 'js': dict(gap=(-1, .4), stretch=(-1, 1.35), lift=-2.5), 'ninety': dict(stretch=(-1, 1.7)), 'brakes': dict(stretch=(0, 1.5), lift=1), 'downhill': dict(stretch=(0, 2.1), lift=1), 'ohhh': dict(stretch=(0, 2.4)),
     'who': dict(stretch=(0, 1.5)), 'who2': dict(stretch=(0, 2.0)), 'aah1': dict(cut='help', fade=.2), 'aah2': dict(cut='hoo', fade=.2), 'whee1': dict(stretch=(0, 1.8)),
     'email': dict(gap=(1, .45)), 'after': dict(gap=(-2, .3)), 'b_role': dict(stretch=('really', 1.6, True)),
@@ -340,10 +341,10 @@ POST = {
 
 # ── lines ──
 MODE = {      # line or bark -> mood of its speaker's voice (else the first)
-  **{i: 'shout' for i in ('what', 'justask', 'downhill', 'brakes', 'threethousand', 'installs', 'twosec', 'space', 'g_hack', 'g_band', 'g_food', 'p_yahoo', 'ninety', 'aah', 'whee')},
-  **{i: 'calm' for i in ('odd', 'f_pig', 'f_bus_no', 'hour', 'js', 'standing', 'noodles', 'f_cake', 'f_rave', 'f_momo', 'threehundred', 'edge', 'after')},
-  **{i: 'run' for i in ('b_minute', 'b_sync', 'b_fan', 'b_role', 'b_journey', 'b_salary', 'b_connect', 'b_ohno')},
-  'email': 'soft', 'c_react': 'run',
+  **{i: 'shout' for i in ('what', 'justask', 'downhill', 'brakes', 'threethousand', 'installs', 'twosec', 'space', 'g_hack', 'g_band', 'g_food', 'p_yahoo', 'ninety', 'aah', 'whee', 'home')},
+  **{i: 'calm' for i in ('odd', 'hour', 'js', 'standing', 'noodles', 'threehundred', 'edge', 'after')},
+  **{i: 'run' for i in ('b_minute', 'b_sync', 'b_fan', 'b_role', 'b_journey', 'b_salary', 'b_connect', 'b_ohno', 'b_starter', 'b_pace', 'b_hats', 'b_remote', 'b_unicorn', 'b_dog', 'b_fit', 'b_options', 'b_equity', 'b_invite')},
+  'email': 'soft', 'c_react': 'run', 'side': 'run',
 }
 PICKF = ART / 'picks.json'
 def picks(): return json.loads(PICKF.read_text()) if PICKF.exists() else {}
