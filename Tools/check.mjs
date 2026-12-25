@@ -7,8 +7,10 @@ const URL = process.argv[2] ?? 'http://127.0.0.1:5331/', PW = homedir() + '/Libr
 mkdirSync('.cache/shots', { recursive: true })
 const b = await chromium.launch({ headless: true, executablePath: exe && existsSync(exe) ? exe : undefined, args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const bad = []
+/** An iPhone's rule, which this browser doesn't have: no sound before the first real tap. */
+const strict = () => { const A = window.AudioContext; let yes = false; for (const k of ['touchend', 'click', 'keydown']) window.addEventListener(k, (e) => { if (e.isTrusted) yes = true }, true); window.AudioContext = class extends A { constructor(o) { super(o); if (!yes) super.suspend() } resume() { return yes ? super.resume() : new Promise(() => {}) } } }
 async function visit(name, w, h, touch, f) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), p = await c.newPage(); p.setDefaultTimeout(9000)
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }); await c.addInitScript(strict); const p = await c.newPage(); p.setDefaultTimeout(9000)
   p.on('pageerror', (e) => bad.push(`${name}: ${e.message.slice(0, 200)}`)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && bad.push(`${name}: ${m.text().slice(0, 200)}`)); p.on('response', (r) => r.status() >= 400 && bad.push(`${name}: ${r.status()} ${r.url()}`))
   const js = (g, ...a) => p.evaluate(g, ...a), state = (s, ms = 30000) => p.waitForFunction((x) => document.body.dataset.state === x, s, { timeout: ms }), wait = (ms) => p.waitForTimeout(ms), ok = (t, what) => { if (!t) bad.push(`${name}: ${what}`) }
   const shot = (n) => p.screenshot({ path: `.cache/shots/check_${name}_${n}.jpg`, type: 'jpeg', quality: 85 }), stop = (i) => js((k) => { document.querySelector('#b-map').click(); [...document.querySelectorAll('#map li button')].at(k).click() }, i)
@@ -16,8 +18,9 @@ async function visit(name, w, h, touch, f) {
 }
 const text = (js, q) => js((s) => document.querySelector(s).textContent, q)
 await Promise.all([
-  visit('start', 951, 537, true, async ({ js, state, wait, ok, shot }) => { // the button, the office, the first page
-    await wait(500); await shot('title'); await js(() => document.querySelector('#go').click()); await state('intro'); await state('run', 12000); await wait(5000); await shot('page'); ok(/\d/.test(await text(js, '#n-birds')), 'no counter')
+  visit('start', 951, 537, true, async ({ p, js, state, wait, ok, shot }) => { // the button, the office, the first page
+    const on = () => js(() => document.querySelector('#b-sound').getAttribute('aria-pressed') === 'true'); await wait(900); await shot('title'); ok(!(await on()), 'the speaker says there is sound before anybody tapped'); await p.touchscreen.tap(40, 330); await wait(700); ok(await on(), 'a tap does not start the sound'); ok(await js(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/m/title'))), 'no music in the opening scene')
+    await js(() => document.querySelector('#go').click()); await state('intro'); await state('run', 12000); await wait(5000); await shot('page'); ok(/\d/.test(await text(js, '#n-birds')), 'no counter')
     await js(() => document.querySelector('#b-cv').click()); await wait(400); ok(await js(() => getComputedStyle(document.querySelector('#cv')).visibility === 'visible' && document.querySelectorAll('#cv .projects li').length === 10), 'the résumé does not open'); await shot('cv'); await js(() => document.querySelector('#cv .x').click())
   }),
   visit('edge', 1440, 700, false, async ({ p, js, wait, ok, shot, stop }) => { // the last company, the end of the page, and off it onto the desk

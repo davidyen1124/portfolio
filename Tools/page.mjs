@@ -59,7 +59,7 @@ const html = `<!doctype html>
       <nav>
         <button id="b-map" type="button" aria-label="Map">${I.map}</button>
         <button id="b-cv" type="button" aria-label="Résumé">${I.doc}<span>Résumé</span></button>
-        <button id="b-sound" type="button" aria-pressed="true" aria-label="Sound">${I.sound}</button>
+        <button id="b-sound" type="button" aria-pressed="false" aria-label="Sound">${I.sound}</button>
       </nav>
     </header>
     <div id="fact" role="status"></div>

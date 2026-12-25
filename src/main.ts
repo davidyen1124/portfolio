@@ -31,7 +31,7 @@ async function boot() {
   await Promise.all([step(loadCast()), step(loadType()), step(loadCrowd()), step(document.fonts.load('700 20px "DynaPuff Variable"')), step(initPhysics())])
   fx.init(); game = new Game(); game.onHome = () => void home(); const office = (game.office = new Office(game.r, OFFICE)); await step(office.load()); view.x = office.frame(); view.zoom = office.zoom; mood(OFFICE, true); size(); frameNow(0)
   game.way.put(-400, STOPS[0].page!); game.update(0.016); last = performance.now(); requestAnimationFrame(loop); const w = warm(scene, true)
-  void game.world(0).load(); await step(Promise.race([w, wait(9000)])); game.way.hide(); game.set('title'); go.classList.add('ready'); ready = true; wish?.()
+  void game.world(0).load(); await step(Promise.race([w, wait(9000)])); game.way.hide(); game.set('title'); go.classList.add('ready'); ready = true; sound.fetchMusic('title'); if (wish) wish(); else sound.greet()
 }
 void boot()
 // A phone that needs the memory takes the graphics chip away from the page. The paper covers the picture until everything is back on it; if the chip
@@ -47,7 +47,7 @@ void boot()
 let first = false, ready = false, wish: (() => void) | null = null
 /** Somebody who taps while it is still loading gets what they tapped, as soon as it is there. */
 function soon(f: () => void) { sound.unlock(); if (ready) return f(); wish = f; go.classList.add('soon') }
-function run() { if (first) return; first = true; game.set('intro'); void sound.play(''); game.office.start(() => void to(0)) }
+function run() { if (first) return; first = true; game.set('intro'); game.office.start(() => void to(0)) }
 /** To stop i, behind a flying sheet of paper. */
 async function to(i: number) { hud.noFact(); sound.hush(); await hud.wipe(async () => { sound.hush(); await game.start(i) }); first = false }
 go.onclick = () => soon(run)
@@ -55,8 +55,10 @@ $('#stage').addEventListener('pointerdown', () => { sound.unlock(); if (game?.ph
 input.any = () => { sound.unlock(); if (game?.phase === 'intro' && game.office.t > 0.4) game.office.skip() }
 addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (!map.hidden) shut(); else if (document.body.classList.contains('reading')) read(false) } if (game?.phase === 'title' && !document.body.classList.contains('reading') && map.hidden && (e.code === 'Space' || e.code === 'ArrowRight') && (e.target as HTMLElement).tagName !== 'BUTTON' ) { e.preventDefault(); soon(run) } })
 wire($('#stage'))
-sound.onState = (h) => { const b = $('#b-sound'); b.setAttribute('aria-pressed', String(sound.on)); void h }
-$('#b-sound').onclick = () => { sound.toggle() }; $('#b-sound').setAttribute('aria-pressed', String(sound.on))
+// The speaker shows what can be heard. Any tap anywhere starts the sound, unless he has turned it off.
+const speaker = $('#b-sound'); sound.onState = (heard) => { speaker.setAttribute('aria-pressed', String(heard)); speaker.classList.toggle('wait', !heard && sound.on) }; sound.onState(false)
+speaker.onclick = () => sound.toggle(); void sound.play('title')
+for (const k of ['touchend', 'click', 'keydown'] as const) addEventListener(k, (e) => { if (!sound.heard && !speaker.contains(e.target as Node)) sound.unlock() }, true)
 // the résumé
 /** Everything stands still behind the map and the résumé, the sentence somebody was saying too. */
 function hold() { stopped = document.body.classList.contains('reading') || !map.hidden; sound.pause(stopped) }

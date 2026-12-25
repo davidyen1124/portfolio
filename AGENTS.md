@@ -20,7 +20,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - `src/cv.mjs`: the résumé, the ten side projects, the other repositories. `npm run page` writes it into `index.html`; edit cv.mjs or `Tools/page.mjs`, never index.html.
 - `src/facts.ts`: the words on the fact cards. `src/script.ts`: every spoken line and its caption.
 - `src/stops.ts`: the companies in order, their light, music and printed page. `src/levels/*.ts`: one class per company; x counts from the start of the level. `src/level.ts`: what a level is made of (`block`, `fall`, `plat`, `wall`, `hook`, `page`, `at`, `tick`, `over`, `actor`, `tumble`).
-- `src/game.ts`: phases, loading ahead, pages, being caught, the camera. `src/runner.ts`: him. `src/flock.ts`: them. `src/office.ts`: the first and the last picture. `src/levels/edge.ts`: the end of the page, and the jump off it (`Brink` is what its two pages share). `src/levels/after.ts`: After hours, the ten wagons on the desk. `src/levels/email.ts`: the last page, 3,214 ostriches and his address. It has no button on the map.
+- `src/game.ts`: phases, loading ahead, pages, being caught, the camera. `src/runner.ts`: him. `src/flock.ts`: them. `src/office.ts`: the first and the last picture. `src/ramen.ts`: his bowl, how he eats from it, how it flies. `src/levels/edge.ts`: the end of the page, and the jump off it (`Brink` is what its two pages share). `src/levels/after.ts`: After hours, the ten wagons on the desk. `src/levels/email.ts`: the last page, 3,214 ostriches and his address. It has no button on the map.
 - `src/actor.ts`, `src/species.ts`, `src/paint.ts`: how a drawn animal moves, how a herd of one species is drawn in two calls, how it is painted. `src/crowd.ts`: thousands of small pictures of them.
 - `src/world.ts`: the photographed places (colour × baked light, dimmed where an animal stands in the sun). `src/paperway.ts`: the printed page between two worlds.
 - `src/gfx.ts` (renderer, camera, the one quality setting), `src/warm.ts` (puts things on the graphics chip before anybody sees them), `src/phys.ts` (loose things), `src/hud.ts`, `src/sound.ts`, `src/main.ts`.
@@ -31,6 +31,7 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 | An animal | `Tools/cast.mjs`, `Tools/cast-locals.mjs` (signed distance shapes), `npm run cast` → `public/m/cast.bin`; look at it in `Tools/cast.html` with the dev server |
 | The pictures of the crowd | `node Tools/crowd.mjs` (dev server running) → `public/art/crowd.webp` |
 | A world | `blender/worlds/<id>.py`, `blender/w.sh <id> …` (see `docs/3D-notes.md`) → `public/w/<id>.*` |
+| The ramen | `blender/blender.sh -P objects/ramen.py -- shot=1` (look) or `bake=1`, then `node Tools/packramen.mjs` → `public/m/ramen.glb` |
 | The big letters | `Tools/fonts.py` → `public/m/type.json` |
 | The pictures on the wagons | `node Tools/frames.mjs` → `public/art/p/`, from screenshots of the live projects in `.cache/ref/en/` (not in git) |
 | A noise | `Tools/audio/find.py`, `sfx.py`, `sources.py`. CC0 only |
@@ -49,7 +50,9 @@ The story, world by world: `docs/DESIGN.md`. The contract for a world's files: `
 - He faces the camera at an angle while he runs. `Runner.put()` sets it; whatever turns him (the office, the last page) must not be the last to do so.
 - His head never goes behind the fact card: `hud.lid()` tells the camera how low the card hangs.
 - `rapier3d` is loaded as a .wasm file by a small plugin in `vite.config.ts`. The `-compat` package puts 4 MB of base64 into the JavaScript.
-- iPhones allow sound only from a tap, so `sound.unlock()` is called from every button.
+- iPhones allow sound only from a tap. Any first tap or key starts it (`src/main.ts`), and the speaker shows what can be *heard*, never what is wished for: crossed out until sound
+  really runs. Tapping it while nothing is heard always means "on". Headless Chromium has no such rule: `strict` in `Tools/check.mjs` puts it in.
+- The title has music (`title`). `Game.run()` must not silence it: the first company changes the tune.
 - A track's loop points are in `src/music.json`: MP3 files start with a gap that decoders don't agree on.
 - `voices.py` rewrites `src/voices.json` after every line, which reloads the dev server's page.
 - `◀` and `▶` turn into emoji on an iPhone. Draw arrows.

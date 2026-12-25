@@ -27,7 +27,7 @@ export class Actor {
   mode: Mode = 'run'; look: Vector3 | null = null; spin = 0; pitch = 0; roll = 0
   /** World points the hands go to. */
   hands: [Vector3 | null, Vector3 | null] = [null, null]
-  panic = 0; flap = 0; bow = 0; hold: '' | 'L' | 'R' | 'both' = ''; hook: Vector3 | null = null; glasses = false; freeze = 0; soft = 0
+  panic = 0; flap = 0; bow = 0; hold: '' | 'L' | 'R' = ''; hook: Vector3 | null = null; glasses = false; freeze = 0; soft = 0
   /** squeezed: 1 = as it was born, .3 = went through a press */
   flat = 1; private flatS = new Spring(1, 260, 13)
   tint: { pal: number; c: Color } | null = null; private flashC = new Color(); private flashK = 0
@@ -100,7 +100,6 @@ export class Actor {
       // hands
       a.set(o.arm[0] * w, o.arm[1], o.arm[2]).applyMatrix4(this.body); const A = o.reach * s, want = this.hands[i], p = this.ph * 2 * PI + i * PI
       if (want) { b.copy(want); const l = b.distanceTo(a), lim = A * 1.7; if (l > lim) b.sub(a).multiplyScalar(lim / l).add(a) }
-      else if (this.hold === 'both') b.set(o.eyes[0][0] * 0.62 * w, o.holdY + 0.1, 0.27).applyMatrix4(this.body)
       else if (this.mode === 'tumble') b.copy(a).add(c.set(w * 0.6 * A * sin(t * 9 + i), 0.7 * A * cos(t * 11 + i * 2), 0.3 * A))
       else if (this.mode === 'swing') b.copy(a).addScaledVector(D, (side.dot(D) < 0 ? -w : w) * 0.96 * A).add(c.set(0, (0.3 + 0.12 * sin(t * 7 + i * 2)) * A, 0.3 * A)) // both out to the sides: upside down, his face is where his arms would hang
       else if (this.mode === 'slide') b.copy(a).addScaledVector(D, (i ? 0.72 : 0.86) * A).add(c.set(0, (i ? 0.2 : 0.46) * A, (i ? 0.5 : -0.2) * A)) // both out in front: lying back, his face is where his shoulders are
@@ -180,7 +179,6 @@ export class Actor {
       P[1].copy(HP).lerp(FT, 0.36); P[2].copy(HP).lerp(FT, 0.72); D.set(this.dir, 0, 0); if (this.long) { P[1].addScaledVector(D, -kn * 0.45 * tr); P[2].addScaledVector(D, kn * tr); P[2].y += slack * 0.2 } else { P[1].addScaledVector(D, kn * tr); P[2].addScaledVector(D, kn * 0.4 * tr) } if (this.mode === 'sit') { P[1].y += 0.12 * L1 } h.noodle(r, N.legL + i, P, fat, fat)
       const yaw = this.mode === 'run' || this.mode === 'air' || this.mode === 'slide' ? lerp(this.yaw, this.dir * PI / 2, 0.55) : this.yaw; q1.setFromEuler(e1.set(this.fp[i], yaw + w * 0.12, 0, 'YXZ')); if (this.slope && this.mode === 'run') q1.premultiply(q2.setFromAxisAngle(V(0, 0, 1), this.slope)); if (this.mode === 'swing') q1.multiply(q2.setFromAxisAngle(V(1, 0, 0), 2.4)); a.copy(this.foot[i]); if (this.mode === 'run') a.y += max(0, sin(this.fp[i])) * (this.long ? 0.2 : 0.1) * s /* he pushes off with the toes: they stay above the floor */; h.bone(r, B.footL + i, m1.compose(a, q1, b.set(fs, fs, fs)))
     }
-    if (this.hold === 'both') { a.set(0, o.holdY, 0.31).applyMatrix4(body); h.bone(r, B.held, m2.copy(body).setPosition(a)) }
     if (o.tail) { P[0].set(o.tail[0], o.tail[1], o.tail[2]).applyMatrix4(body); P[1].copy(this.tail[0]); P[2].copy(this.tail[1]); P[3].copy(this.tail[2]); h.noodle(r, N.back, P, s, s) }
     if (o.neck) { const nb = o.neck[0]; P[0].set(nb[0], nb[1], nb[2]).applyMatrix4(body); P[3].copy(this.nk); a.set(0, 1, 0).transformDirection(body); b.set(0, 1, 0).transformDirection(head); const L0 = P[0].distanceTo(P[3]); P[1].copy(P[0]).addScaledVector(a, L0 * 0.42); P[2].copy(P[3]).addScaledVector(b, -L0 * 0.36).addScaledVector(D.set(sin(this.yaw), 0, cos(this.yaw)), -0.1 * s); h.noodle(r, N.neck, P, s, s) }
     if (this.flashK > 0) h.flash(r, this.flashC, clamp(this.flashK)); if (this.tint) h.tint(r, this.tint.pal, this.tint.c)

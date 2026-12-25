@@ -12,7 +12,7 @@ export interface Info {
 }
 const V = THREE.Vector3
 /** Colour × baked light, dimmed where something moving stands in the sun; a little relief from the normal map; reflections on what shines. */
-function baked(src: THREE.MeshStandardMaterial, lm: THREE.Texture | null, share: THREE.Texture | null, range: number, env: THREE.Texture | null, o: { inst?: boolean } = {}) {
+export function baked(src: THREE.MeshStandardMaterial, lm: THREE.Texture | null, share: THREE.Texture | null, range: number, env: THREE.Texture | null, o: { inst?: boolean } = {}) {
   const n = src.name, glass = n.startsWith('glass'), glow = n.startsWith('glow'), leaf = n.startsWith('leaf') || src.alphaTest > 0, shiny = !!src.metalnessMap || src.roughness < 0.5 || src.metalness > 0.3 || glass
   for (const t of [src.map, src.normalMap, src.roughnessMap]) if (t) t.anisotropy = aniso
   const m = new THREE.ShaderMaterial({

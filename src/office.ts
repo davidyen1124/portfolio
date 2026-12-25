@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { Actor } from './actor'
 import { fx } from './fx'
 import { base, scene, view } from './gfx'
+import { Ramen } from './ramen'
 import type { Runner } from './runner'
 import { sound } from './sound'
 import type { Herd } from './species'
@@ -13,20 +14,20 @@ import { clamp, damp, lerp, min, rand, sin, ss } from './util'
 
 const V = THREE.Vector3, BIG = 1.5, OWN = 1.12
 export class Office {
-  world: World; chair!: THREE.Object3D; private door?: THREE.Object3D; private sash: THREE.Object3D[] = []; private dv = 0; private da = 0; zoom = 1; private janet = new Actor('ostrich'); private others: { a: Actor; go: number; t: number; x: number; z: number }[] = []; private step = 0; private at = 0; t = 0; done: (() => void) | null = null; private slurp = 3; end = false; back = false
+  world: World; chair!: THREE.Object3D; private door?: THREE.Object3D; private sash: THREE.Object3D[] = []; private dv = 0; private da = 0; zoom = 1; private janet = new Actor('ostrich'); private others: { a: Actor; go: number; t: number; x: number; z: number }[] = []; private step = 0; private at = 0; t = 0; done: (() => void) | null = null; private bowl = new Ramen(); private glance = 3; end = false; back = false
   constructor(public r: Runner, m: ConstructorParameters<typeof World>[1]) { this.world = new World('office', m) }
   async load() {
-    const W = this.world; await W.load(); W.lay(0, 1); W.gain(1.3); this.chair = W.piece('chair'); this.chair.position.set(2, 0, 0); scene.add(this.chair); zoo.need('david')
+    const W = this.world; await W.load(); await this.bowl.load(W.env); W.lay(0, 1); W.gain(1.3); this.chair = W.piece('chair'); this.chair.position.set(2, 0, 0); scene.add(this.chair); zoo.need('david')
     const P = (W.info.strip as { points?: Record<string, number[]> }).points; const hang = (n: string) => { if (!W.has(n) || !P?.[n]) return undefined; const o = W.piece(n); o.position.set(...(P[n] as [number, number, number])); W.root.add(o); return o }; this.door = hang('door'); for (const n of ['sash_l', 'sash_r']) { const o = hang(n); if (o) this.sash.push(o) }
     const page = drawn('laptop', 512, 330, (c) => { c.fillStyle = '#dfe6ea'; c.fillRect(0, 0, 512, 330); c.fillStyle = '#fffdf6'; c.fillRect(96, 18, 320, 312); c.fillStyle = '#2b2420'; c.textAlign = 'center'; c.font = `800 46px ${SERIF}`; c.fillText('David Yen', 256, 78); c.fillRect(120, 94, 272, 3); for (let i = 0; i < 9; i++) { c.globalAlpha = i % 3 ? 0.35 : 0.8; c.fillRect(120, 116 + i * 24, i % 3 ? 272 - ((i * 53) % 90) : 120, 9) } c.globalAlpha = 1 }); for (const l of W.laid) for (const f of faces(l.o, 'screen')) f.material = printed(page, 1.05)
     /* where the ceiling is cut, the moon would shine on it */ const beam = new THREE.Mesh(new THREE.PlaneGeometry(46, 0.3), printed(drawn('beam', 1024, 16, (c) => { c.fillStyle = '#3a2317'; c.fillRect(0, 0, 1024, 16); c.fillStyle = '#4b2f1f'; c.fillRect(0, 0, 1024, 4); c.fillStyle = '#24140d'; c.fillRect(0, 13, 1024, 3) }), 0.8)); beam.position.set(0, 4.68, 4.3); W.root.add(beam)
     this.sit()
   }
-  hide() { this.world.show(false); this.chair.visible = false; this.r.a.scale = OWN; this.r.a.perch = false }
+  hide() { this.world.show(false); this.chair.visible = false; this.bowl.hide(); this.r.a.hands = [null, null]; this.r.a.pitch = 0; this.r.a.scale = OWN; this.r.a.perch = false }
   /** Back in the chair. */
   sit(again = false) {
     const a = this.r.a; this.world.show(true); this.chair.visible = true; this.chair.position.set(2, 0, 0); (this.chair.getObjectByName('seat') ?? this.chair).rotation.y = 0; this.r.state = 'off'; this.back = again; this.step = 0; this.t = 0; this.da = this.dv = 0; this.zoom = this.near(); a.scale = BIG; this.others = Array.from({ length: 9 }, (_, i) => { const o = new Actor('ostrich'); o.scale = rand(0.85, 1.05); o.x = -5.35 + (i % 3) * 0.75 + rand(-0.12, 0.12); o.z = -5.3 - ((i / 3) | 0) * 1.1; o.mood(i % 3 ? 'eager' : 'joy'); o.yaw = 0.75; o.hold = i % 2 ? 'R' : ''; o.look = a.headAt; o.mode = 'stand'; return { a: o, go: 9, t: 0, x: o.x, z: o.z } }); Object.assign(this.janet, { x: -5.2, y: 0, z: -5.6, yaw: 0.9, mode: 'stand', speed: 0, reachOut: 0, scale: 1.06 }); this.janet.mood('eager')
-    Object.assign(a, { x: 2, y: (this.world.size('chair')?.top ?? 1.05), z: 0.3, perch: true, mode: 'sit', speed: 0, vy: 0, yaw: -0.25, hold: 'both', spin: 0, slope: 0, panic: 0, flat: 1, flap: 0, bow: 0, dir: 1 }); a.hook = null; a.mood('sleepy'); a.look = new V(1.6, 1.2, 5); a.settle()
+    Object.assign(a, { x: 2, y: (this.world.size('chair')?.top ?? 1.05), z: 0.3, perch: true, mode: 'sit', speed: 0, vy: 0, yaw: -0.25, hold: '', spin: 0, slope: 0, panic: 0, flat: 1, flap: 0, bow: 0, dir: 1 }); a.hook = null; a.mood('sleepy'); a.look = new V(1.6, 1.2, 5); a.settle(); this.bowl.take()
   }
   /** Where the camera stands for the title. */
   frame() { return view.tall ? 1.9 : 0.35 }
@@ -42,10 +43,10 @@ export class Office {
     if (this.back && this.step === 0) { // it starts all over again
       const w = this.t; if (w - dt <= 1.4 && w > 1.4) { sound.say('noodles', { over: true }); a.face('sad', 3); a.look = new V(1.95, 1.2, 2) } if (w > 5 && w - dt <= 5) { sound.hit('door', { x: -4.6 }); sound.say('hi2', { over: true }); a.face('shock', 4); a.look = j.headAt; a.thump(-2) }
       if (w > 5) { const s2 = w - 5, k = ss(0.05, 0.6, s2); this.kick(dt); this.zoom = lerp(this.near(), this.back && view.tall ? 0.66 : this.fit(1), ss(0, 0.7, s2)); j.x = lerp(-5.2, view.tall ? -1.15 : -3.3, k); j.z = lerp(-5.6, -1.5, k); j.look = a.headAt; j.reachOut = 1.5 * ss(0.15, 0.9, s2) * (1 - ss(5, 6, s2)); if (sound.speaking?.who === 'janet') j.talk(0.1); cam += (view.tall ? -0.8 : -0.9) * ss(0.1, 0.8, s2); if (s2 > 4) a.mood('sleepy') } if (sound.speaking?.who === 'david') a.talk(0.1)
-    } else if (this.step === 0) { this.zoom = this.near(); this.slurp -= dt; if (this.slurp < 0.9 && this.slurp > 0) { a.pitch = 0.3; a.bow = 0.12; if (this.slurp + dt >= 0.9) { sound.hit('slurp', { v: 0.7 }); a.face('squint', 0.9) } } else { a.bow = 0; a.pitch = 0 } if (this.slurp < 0) { this.slurp = rand(3, 6); a.look = new V(rand(-1, 3), rand(0.8, 2), 6); fx.burst('steam', 2, 2.35, 1, { spread: 0.2, s: 0.35, vy: 0.6 }) } }
+    } else if (this.step === 0) { this.zoom = this.near(); if ((this.glance -= dt) < 0) { this.glance = rand(2.5, 5); a.look = this.bowl.busy ? null : new V(rand(-1, 3), rand(0.8, 2), 6) } }
     if (this.step === 1) { // a very long neck comes in
       const k = ss(0.05, 0.6, s); this.kick(dt); this.zoom = lerp(this.near(), this.fit(1), ss(0, 0.6, s)); j.x = lerp(-5.2, view.tall ? -1.15 : -3.3, k); j.z = lerp(-5.6, -1.5, k); j.look = a.headAt; j.reachOut = 1.5 * ss(0.15, 0.9, s); if (sound.speaking?.who === 'janet') j.talk(0.1); cam += view.tall ? -0.8 * ss(0.1, 0.7, s) : -0.9 * ss(0.1, 0.8, s)
-      if (s > 0.25 && a.hold) { a.hold = ''; sound.hit('splash', { v: 0.4 }); fx.burst('drop', 2, 1.9, 8, { vy: 4 }) }
+      if (s > 0.25) this.bowl.drop(a)
       if (s > 2.35) { this.step = 2; this.at = this.t; sound.say('nope', { over: true }); a.look = new V(4, 2, 6); a.face('scared', 2) }
     } else if (this.step === 2) { // nope
       cam += (view.tall ? -0.8 : -0.9) * (1 - ss(0, 0.5, s)); if (sound.speaking?.who === 'david') a.talk(0.1); j.reachOut = damp(j.reachOut, 0.4, 3, dt)
@@ -61,7 +62,7 @@ export class Office {
     }
     if (this.step && this.step < 3 || this.back && this.t > 5) for (const o of this.others) o.a.update(dt)
     if (this.door) this.door.rotation.y = -this.da; this.sash.forEach((o, i) => { const open = this.step === 3 && this.t - this.at > 0.6 ? 1 + 0.25 * Math.exp(-3 * (this.t - this.at - 0.6)) * sin((this.t - this.at) * 22) : 0.62; o.rotation.y = damp(o.rotation.y, (i ? 1 : -1) * 1.95 * open, 14, dt) })
-    view.x = damp(view.x, cam, view.tall && this.step === 3 ? 9 : 5, dt); view.y = damp(view.y, 0, 5, dt); a.update(dt); j.update(dt); this.world.see(view.x, view.y, view.w / 2); void t; void sin
+    view.x = damp(view.x, cam, view.tall && this.step === 3 ? 9 : 5, dt); view.y = damp(view.y, 0, 5, dt); a.update(dt); this.bowl.update(a, dt, !this.back && this.step === 0); j.update(dt); this.world.see(view.x, view.y, view.w / 2); void t; void sin
   }
   /** The door flies open, and comes back a little. */
   private kick(dt: number) { this.dv += ((1.9 - this.da) * 130 - this.dv * 7) * dt; this.da += this.dv * dt; if (this.da > 2.05) { this.da = 2.05; this.dv *= -0.45 } }

@@ -15,7 +15,7 @@ type Voice = { src: AudioBufferSourceNode; gain: GainNode }
 const files = (n: string) => { const c = S[n]; return !c ? [] : c.n > 1 ? Array.from({ length: c.n }, (_, i) => n + (i + 1)) : [n + '1'] }
 
 class Sound {
-  ctx: AudioContext | null = null; on = true; now = 0
+  ctx: AudioContext | null = null; /** What he wants. What can be heard is `heard`: a phone is silent until the first tap. */ on = true; now = 0; private since = -1e9
   private out!: GainNode; private fx!: GainNode; private talk!: GainNode; private band!: GainNode; private dull!: BiquadFilterNode
   private data = new Map<string, Promise<ArrayBuffer>>(); private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private stuck = 0; private lastT = -1; private shout: GainNode | null = null
   private line: { l: Line; until: number; from: number; at?: number; src?: AudioBufferSourceNode; done?: () => void; /** Held here, in seconds: the map or the résumé is open. */ held?: number } | null = null; private still = false
@@ -28,6 +28,8 @@ class Sound {
     try { if (sessionStorage.getItem('run-mute')) this.on = false } catch { /* private window */ }
     addEventListener('visibilitychange', () => { if (document.hidden) void this.ctx?.suspend().catch(() => {}); else if (this.on) void this.ctx?.resume().catch(() => {}) })
   }
+  /** Where the browser lets a page play without a tap, it starts by itself. Asked with a context of its own: one that had to wait is no good on an iPhone. */
+  greet() { if (!this.on || this.ctx) return; try { const c = new AudioContext(); setTimeout(() => { const ok = c.state === 'running'; void c.close().catch(() => {}); if (ok && !this.ctx) this.unlock() }, 250) } catch { /* no sound here */ } }
   get heard() { return this.on && this.ctx?.state === 'running' }
   /** Call inside every tap or key press. */
   unlock() {
@@ -40,14 +42,16 @@ class Sound {
       this.out = c.createGain(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.003; lim.release.value = 0.18; trim.gain.value = 0.64; this.out.connect(lim).connect(trim).connect(c.destination)
       this.fx = c.createGain(); this.fx.gain.value = 0.75; this.fx.connect(this.out); this.talk = c.createGain(); this.talk.gain.value = 1.1; this.talk.connect(this.out)
       this.band = c.createGain(); this.band.gain.value = 0.44; this.dull = c.createBiquadFilter(); this.dull.type = 'lowpass'; this.dull.frequency.value = 20000; this.band.connect(this.dull).connect(this.out)
-      c.onstatechange = () => this.onState(this.heard)
+      c.onstatechange = () => { if (c !== this.ctx) return; if (this.heard) { this.since = performance.now(); if (this.wanted && !this.music) void this.play(this.wanted) } this.onState(this.heard) }
       for (const s of ['jump', 'land', 'page', 'landpaper', 'slide', 'whoosh', 'bump', 'peel', 'slip', 'squawk', 'pile', 'boing', 'grab', 'swing', 'pop']) this.warm(s)
       for (const b of ['hup', 'ow', 'whee', 'aah', 'yes']) for (let i = 1; i < 6; i++) if (V[b + i]) void this.buf('v/' + b + i).catch(() => {})
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().then(() => { this.onState(this.heard); if (this.wanted && !this.music) void this.play(this.wanted) }).catch(() => {})
     if (this.wanted && !this.music) void this.play(this.wanted)
   }
+  /** The button. While nothing can be heard it turns the sound on, whatever the reason was. (The same tap may have started it a moment ago.) */
   toggle() {
+    if (this.on && (!this.heard || performance.now() - this.since < 400)) { this.unlock(); return }
     this.on = !this.on
     try { this.on ? sessionStorage.removeItem('run-mute') : sessionStorage.setItem('run-mute', '1') } catch { /* private window */ }
     if (this.on) this.unlock(); else void this.ctx?.suspend()
@@ -76,6 +80,7 @@ class Sound {
   }
   stop(name?: string) { for (const n of name ? [name] : [...this.loops.keys()]) { const l = this.loops.get(n); if (!l || !this.ctx) continue; this.loops.delete(n); l.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08); l.src.stop(this.ctx.currentTime + 0.5) } }
   // ——— music: every world has its own band, all at the same speed, so they change places on a bar
+  fetchMusic(name: string) { if (this.on) void this.fetch('m/' + name).catch(() => {}) }
   prepare(name: string) { if (this.ctx && this.on) void this.buf('m/' + name).catch(() => {}) }
   async play(name: string) {
     this.wanted = name; if (!this.heard || this.music?.name === name) return
@@ -85,7 +90,7 @@ class Sound {
       const m = M[name], src = c.createBufferSource(), gain = c.createGain(), old = this.music; src.buffer = b; src.loop = true; if (m) { src.loopStart = m.start; src.loopEnd = m.end }
       let at = c.currentTime + 0.08, from = m?.start ?? 0
       if (old && m && M[old.name] && M[old.name].bpm === m.bpm) { const q = M[old.name], bar = 240 / m.bpm, len = q.end - q.start, pos = mod(at - old.at, len) + q.start - q.beat0; at += bar - mod(pos, bar); from = max(m.start, m.beat0) }
-      gain.gain.setValueAtTime(0.0001, c.currentTime); gain.gain.setValueAtTime(0.0001, at - 0.02); gain.gain.linearRampToValueAtTime(1, at + (old ? 0.12 : 0.02)); src.connect(gain).connect(this.band); src.start(at, from); this.fade(old, at); this.music = { name, v: { src, gain }, at: at - (from - (m?.start ?? 0)) }
+      gain.gain.setValueAtTime(0.0001, c.currentTime); gain.gain.setValueAtTime(0.0001, at - 0.02); gain.gain.linearRampToValueAtTime(name === 'title' ? 1.8 : 1 /* nothing else sounds there */, at + (old ? 0.12 : 0.02)); src.connect(gain).connect(this.band); src.start(at, from); this.fade(old, at); this.music = { name, v: { src, gain }, at: at - (from - (m?.start ?? 0)) }
     } catch { /* offline: no music */ }
   }
   private fade(m: { v: Voice } | null, at = this.ctx?.currentTime ?? 0) { if (!m || !this.ctx) return; const g = m.v.gain.gain; g.cancelScheduledValues(at); g.setTargetAtTime(0, at, 0.12); m.v.src.stop(at + 1.2) }

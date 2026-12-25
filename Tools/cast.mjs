@@ -89,7 +89,7 @@ const brow = (len, r = 0.014) => cap([-len / 2, 0, 0], [len / 2, 0.0, 0], r, r)
 // ───────────────────────── David, a Formosan macaque in a yellow hoodie
 if (want('david')) {
   const s = new Species('david', {
-    err: 1.5, at: { head: [0, 0.77, 0], earL: [0.27, 0.99, -0.04], earR: [-0.27, 0.99, -0.04], pack: [0, 0.66, -0.15], browL: [0, 0, 0], held: [0, 0, 0] },
+    err: 1.5, at: { head: [0, 0.77, 0], earL: [0.27, 0.99, -0.04], earR: [-0.27, 0.99, -0.04], pack: [0, 0.66, -0.15], browL: [0, 0, 0] },
     eyes: [[0.137, 1.055, 0.165, 0.158], [-0.137, 1.05, 0.167, 0.147]], brows: [0.14, 1.235, 0.235], arm: [0.145, 0.665, 0.015], leg: [0.085, 0.37, 0], reach: 0.4, tail: [0, 0.38, -0.13], tailLen: 1.0, height: 1.32, mouthAt: [0, 0.86, 0.33], ink: '#2a1712', lid: '#c98a72', holdY: 0.62,
   })
   const skull = smin(0.1, ell(0, 1.045, -0.03, 0.3, 0.262, 0.255), ell(0, 0.92, 0.03, 0.262, 0.175, 0.205)), muzzle = ell(0, 0.872, 0.205, 0.158, 0.112, 0.128)
@@ -124,9 +124,6 @@ if (want('david')) {
   s.tube('back', (t) => (0.036 - 0.008 * t) * (1 + 0.9 * ss(0.8, 0.93, t)) * (1 - ss(0.94, 1.0, t) * 0.92), { a: '#8a5a36', b: '#5f3a22', f0: (t) => (t > 0.86 ? 1 : -1), rings: 30, seg: 8 })
   s.both('hand', monkeyHand(1.08), { a: PEACH, b: PEACH2, h: 0.0075, err: 0.0009 })
   s.both('foot', monkeyFoot(), { a: PEACH, b: PEACH2, h: 0.0085, err: 0.001 })
-  // what he eats at two in the morning
-  s.put('held', sub(smin(0.01, (x, y, z) => max(hypot(x, z) - (0.085 + y * 0.22), abs(y - 0.1) - 0.1) ), (x, y, z) => max(hypot(x, z) - (0.075 + y * 0.22), 0.17 - y), 0.01), { a: '#fbf3e4', b: '#d8322c', h: 0.0085, f0: (x, y) => max(0.012 - abs(y - 0.165), 0.005 - abs(y - 0.14), 0.02 - abs(y - 0.07) - abs(((atan2(x, 1) * 9) % 1 + 1) % 1 - 0.5) * 0.02) })
-  s.put('held', uni(ell(0, 0.165, 0, 0.1, 0.012, 0.1), torus(0.02, 0.18, 0.01, 0.04, 0.0075), torus(-0.03, 0.18, -0.02, 0.035, 0.0075), torus(0, 0.182, 0.03, 0.05, 0.0075)), { a: '#f3c64e', b: '#fff0b0', h: 0.0075, f0: (x, y) => y - 0.178 })
   CAST.david = s
 }
 

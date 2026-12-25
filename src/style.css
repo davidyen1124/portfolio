@@ -21,6 +21,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round
 #hud svg { width: 32px; height: 32px; }
 #b-cv { display: flex !important; align-items: center; gap: 6px; padding: 0 15px 0 11px; font-size: 19px; }
 #b-sound .cross { display: none; } #b-sound[aria-pressed='false'] .cross { display: inline; } #b-sound[aria-pressed='false'] .waves { display: none; }
+body[data-state='title'] #b-sound.wait { animation: hey 2.6s ease-in-out infinite; } @keyframes hey { 0%, 70%, 100% { transform: none; } 76%, 88% { transform: rotate(-9deg) scale(1.08); } 82%, 94% { transform: rotate(9deg) scale(1.08); } }
 #counts { display: flex; flex-direction: column; gap: 9px; transition: opacity .2s; }
 #counts span { display: flex; align-items: center; gap: 5px; height: 46px; padding: 0 13px 0 8px; font-size: 21px; width: max-content; font-variant-numeric: tabular-nums; }
 .pop.hop { animation: hop .32s; } @keyframes hop { 40% { transform: translateY(-9px) rotate(-4deg) scale(1.1); } }
@@ -92,4 +93,4 @@ body[data-state='end'] #cap { bottom: auto; top: 17vh; } @media (orientation: po
 @media (max-height: 420px) and (max-width: 760px) { #b-cv span { display: none; } #b-cv { padding: 0 !important; justify-content: center; } #fact { left: calc(50% - 50px); top: calc(var(--t) + 56px); max-width: calc(100vw - 132px); padding: 5px 14px 7px; } #fact b { font-size: 20px; } #fact.link { padding: 5px 10px 7px 14px; column-gap: 10px; } #fact a { height: 48px; padding: 0 14px; font-size: 17px; } [data-do='banana'] { right: 2px; bottom: calc(var(--pad) + 12px); } #cap { font-size: 26px; } #end button, #end a { font-size: 19px; } #map > div { padding: 8px 12px 14px; } #map .x { right: 10px; width: 48px; } #map ol { gap: 8px; } #map li b { font-size: 18px; } #fact.link { max-width: calc(100vw - 206px - var(--l) - var(--r)); } #fact.link span { white-space: normal; line-height: 1.15; } }
 @media (max-height: 330px) and (min-width: 560px) { :root { --pad: 84px; } #title { --fs: 18vh; } #go { height: 74px; font-size: 34px; } #go svg { width: 34px; } #cap { font-size: 25px; } [data-do='banana'] { width: 76px; height: 76px; } }
 @media (max-height: 330px) and (min-width: 761px) { #fact { left: calc(50% - 46px); max-width: calc(100vw - 484px - var(--l) - var(--r)); } }
-@media (prefers-reduced-motion: reduce) { #go.ready, [data-do].hint { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #go.ready, #b-sound.wait, [data-do].hint { animation: none; } }

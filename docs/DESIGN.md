@@ -14,7 +14,8 @@ Chinese zodiac sign), the résumé facts, and his newest side projects.
 - Animals are drawn: gouache colour, crayon grain, a wobbling ink line that is redrawn seven times a second. Eyeballs are half the
   face, the pupils are tiny. They act with their eyes, necks and tails.
 - The worlds are real: scanned things and materials (Poly Haven), light baked in Cycles. Never painted, never a gradient box.
-- What an animal holds or wears is drawn too (business cards, lanyards, noodle cup, bananas, backpack, résumé pages).
+- What an animal holds or wears is drawn too (business cards, lanyards, bananas, backpack, résumé pages). The ramen is real: a modelled bowl with
+  baked light, chopsticks, noodles that go up to his mouth, steam that stays below his eyes.
 
 ## The cast
 - **David**: Formosan macaque kid, 1.35 m with ears. Brown fur, peach face, yellow hoodie, red backpack, very long tail. He runs on two legs, jumps like
@@ -43,7 +44,8 @@ He bursts through paper and runs along a giant printed résumé page standing on
 Ink footprints. Nothing to dodge, one joke. The next world comes in behind the page. Newest first: "It goes backwards. That's how résumés work."
 
 ## The worlds (30–40 s each). Every fact is caused by a page, every gag follows from the fact
-**0 · 2 a.m., the office.** Title screen. The monkey eats noodles at his laptop. The door opens, a very long neck comes in: "Hiii! David? Quick question!"
+**0 · 2 a.m., the office.** Title screen. The monkey eats ramen at his laptop, noodle by noodle, to a sneaky little tune (from the first tap anywhere: phones allow no
+sound before it, and until then the speaker is crossed out). The door opens, the bowl flies, a very long neck comes in: "Hiii! David? Quick question!"
 Behind her, thirty pairs of eyes in the dark. He jumps out of the window. (First tap of Run!)
 
 **1 · Zoom, 2025 to now: The Meeting.** Rooftops at night. Video-call boxes float between the roofs and are the platforms; the animals in them are in a meeting
